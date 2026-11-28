@@ -580,6 +580,15 @@ func test_house_interior() -> void:
 	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
 	check(Story.area == "world" and _p().global_position.distance_to(LevelMap.cell_center(door_cell + Vector2i.DOWN)) < 4.0,
 		"아래로 나가면 바깥 세상 — 그 집 문 바로 아래")
+	# 저장된 자리가 지금은 벽 속이면 (예전 저장의 연구소 단지 자리가 지금은 건물 안) 가장 가까운 바닥에서 시작
+	var inside_wall := LevelMap.cell_center(world.landmark("lab_door") + Vector2i(0, -3))
+	check(world.level_map().is_wall(world.landmark("lab_door") + Vector2i(0, -3)), "연구소 건물 안은 벽")
+	main._start_run({"pos": [inside_wall.x, inside_wall.y]})
+	_scripted()
+	await step(3)
+	var at := Vector2i((_p().global_position / LevelMap.TILE_SIZE).floor())
+	check(_lv().map.is_floor(at) and _p().global_position.distance_to(inside_wall) < 6.0 * LevelMap.TILE_SIZE,
+		"벽 속 자리로 불러오면 가장 가까운 바닥에서 시작 (%s)" % at)
 
 
 func test_map_and_teleport() -> void:

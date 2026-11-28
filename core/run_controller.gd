@@ -78,7 +78,7 @@ func start_run() -> void:
 	if not pending_state.is_empty() and level.player != null:
 		var pos: Array = pending_state.get("pos", [])
 		if pos.size() == 2:
-			level.player.teleport(Vector2(float(pos[0]), float(pos[1])))
+			level.player.teleport(free_spot(level.map, Vector2(float(pos[0]), float(pos[1]))))
 		elif pending_state.has("spawn"):
 			# 지역 출입구로 들어옴: 맵의 숫자 칸(없으면 P)에서 시작
 			var index := int(pending_state["spawn"])
@@ -88,6 +88,29 @@ func start_run() -> void:
 		_restore_ticks = 2
 		pending_state = {}
 	Events.run_started.emit()
+
+
+## 그 자리가 벽·물 속이면 가장 가까운 바닥 칸 가운데 (아니면 그대로).
+## 예전 저장의 자리가 지금은 건물 안이거나, 베어 낸 나무 자리에서 저장했는데 불러오니 나무가 다시 자라 있을 때
+static func free_spot(map: LevelMap, at: Vector2) -> Vector2:
+	var start := Vector2i((at / LevelMap.TILE_SIZE).floor())
+	if map.is_floor(start):
+		return at
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var i := 0
+	while i < queue.size() and i < 4096:
+		var cell := queue[i]
+		i += 1
+		for d: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+			var n := cell + d
+			if seen.has(n) or n.x < 0 or n.y < 0 or n.x >= map.width or n.y >= map.height:
+				continue
+			if map.is_floor(n):
+				return LevelMap.cell_center(n)
+			seen[n] = true
+			queue.append(n)
+	return at
 
 
 func restart() -> void:
