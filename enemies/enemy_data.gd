@@ -19,3 +19,8 @@ extends Resource
 @export var knockback_ticks: int = 0
 ## 테마의 스프라이트시트 이름
 @export var sheet: String = ""
+## 스토리판 바깥 세상에서 쓰러지면 떨어뜨리는 수집품 (아이템 id, "" = 없음) · 떨어뜨릴 확률(0~1) · 개수
+## (설계도로 장비를 만드는 재료. 프롤로그·스피드런판에서는 떨어뜨리지 않는다)
+@export var loot_item: String = ""
+@export var loot_chance: float = 0.0
+@export var loot_count: int = 1

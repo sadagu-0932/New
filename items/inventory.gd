@@ -2,7 +2,9 @@ class_name Inventory
 extends RefCounted
 ## 인벤토리·장착 (스토리판). Story 오토로드가 하나 갖고 있고 저장 파일에 들어간다.
 ##  - 아이템: id → 개수
-##  - 장착: 원거리 무기 한 칸 + 갑옷류 세 칸 (투구·갑옷·바지)
+##  - 장착: 원거리 무기 한 칸 + 갑옷류 세 칸 (투구·갑옷·바지) + 아티팩트 칸 (data 의 artifact_slots)
+##    아티팩트 칸도 갑옷류 칸과 같은 사전(armor_ids)에 칸 id 로 들어간다 (저장 파일 구조 그대로)
+##  - 패시브: 가지고만 있으면 늘 적용 · 설계도: 재료를 써서 장비를 만든다 (설계도는 남는다)
 ##  - 스킬: 보유 스킬 중 Q(0번 칸)·F(1번 칸)에 지정
 ## 바뀌면 Events.inventory_changed, 전투 수치에 영향을 주는 변경이면 Events.loadout_changed 도 낸다.
 
@@ -11,7 +13,7 @@ const SLOT_F := 1
 
 var items: Dictionary = {}
 var weapon_id: String = ""
-## 갑옷류 장착: 칸 id(helmet·armor·pants) → 아이템 id
+## 갑옷류·아티팩트 장착: 칸 id(helmet·armor·pants·artifact_1…) → 아이템 id
 var armor_ids: Dictionary = {}
 ## 보유 스킬
 var owned_skills: Array[String] = []
@@ -49,6 +51,7 @@ func add(id: String, amount: int = 1) -> void:
 		return
 	items[id] = count(id) + amount
 	Events.inventory_changed.emit()
+	_passive_changed(id)
 
 
 func remove(id: String, amount: int = 1) -> bool:
@@ -58,7 +61,15 @@ func remove(id: String, amount: int = 1) -> bool:
 	if items[id] <= 0:
 		items.erase(id)
 	Events.inventory_changed.emit()
+	_passive_changed(id)
 	return true
+
+
+## 패시브는 가지고만 있어도 전투 수치가 바뀐다 → 플레이어가 다시 읽게
+func _passive_changed(id: String) -> void:
+	var item := DB.item(id)
+	if item != null and item.category == ItemData.Category.PASSIVE:
+		Events.loadout_changed.emit()
 
 
 ## 가진 아이템 중 해당 분류들 (목록 순서대로)
@@ -93,8 +104,56 @@ func equipped_armors() -> Array[ItemData]:
 	return out
 
 
+## 끼고 있는 아티팩트 전부 (칸 순서)
+func equipped_artifacts() -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for slot: String in DB.inventory.artifact_slots:
+		var item := equipped_armor(slot)
+		if item != null:
+			out.append(item)
+	return out
+
+
+## 그 아티팩트를 낀 칸 id ("" = 안 낌)
+func artifact_slot_of(id: String) -> String:
+	for slot: String in DB.inventory.artifact_slots:
+		if armor_id(slot) == id:
+			return slot
+	return ""
+
+
+## 가진 패시브 전부 (늘 적용)
+func passives() -> Array[ItemData]:
+	return owned([ItemData.Category.PASSIVE])
+
+
 func is_equipped(id: String) -> bool:
 	return not id.is_empty() and (id == weapon_id or armor_ids.values().has(id))
+
+
+## 설계도로 만들 수 있는지 (재료가 다 있는지)
+func can_craft(blueprint_id: String) -> bool:
+	var bp := DB.item(blueprint_id)
+	if bp == null or bp.category != ItemData.Category.BLUEPRINT or not has(blueprint_id) or DB.item(bp.craft_output) == null:
+		return false
+	for id: String in bp.craft_cost:
+		if count(id) < int(bp.craft_cost[id]):
+			return false
+	return true
+
+
+## 설계도로 만든다: 재료를 쓰고 만든 것을 넣는다. 만들었으면 true
+func craft(blueprint_id: String) -> bool:
+	if not can_craft(blueprint_id):
+		return false
+	var bp := DB.item(blueprint_id)
+	for id: String in bp.craft_cost:
+		items[id] = count(id) - int(bp.craft_cost[id])
+		if int(items[id]) <= 0:
+			items.erase(id)
+	items[bp.craft_output] = count(bp.craft_output) + 1
+	Events.inventory_changed.emit()
+	return true
 
 
 ## 장착. 무기는 바꿔 끼우기만 되고, 갑옷류는 자기 칸에 들어가며 입은 것을 다시 고르면 벗는다. 바뀌었으면 true
@@ -114,6 +173,20 @@ func equip(id: String) -> bool:
 				armor_ids.erase(item.armor_slot)
 			else:
 				armor_ids[item.armor_slot] = id
+		ItemData.Category.ARTIFACT:
+			# 낀 것을 다시 고르면 뺀다. 아니면 빈 칸에 낀다 (칸이 다 찼으면 못 낀다)
+			var worn := artifact_slot_of(id)
+			if not worn.is_empty():
+				armor_ids.erase(worn)
+			else:
+				var free := ""
+				for slot: String in DB.inventory.artifact_slots:
+					if armor_id(slot).is_empty():
+						free = slot
+						break
+				if free.is_empty():
+					return false
+				armor_ids[free] = id
 		_:
 			return false
 	Events.inventory_changed.emit()

@@ -13,10 +13,16 @@ extends RefCounted
 ##   meta "wall_over_floor": true 면 벽 칸 밑에도 바닥을 깐다 (나무처럼 가장자리가 뚫린 그림용)
 ##   meta "edge_floor": true 면 다른 타일 그림과 맞닿은 쪽에 풀이 번진 가장자리를 쓴다 (흙길·마을 흙): floor_edge_ + 맞닿은 쪽 글자
 ##   물(pit)은 물이 아닌 쪽마다 물가를 그린다: pit_ + 그 쪽 글자 (pit_n, pit_sw 등). 숲 지붕 안쪽은 wall_top_alt1·2 를 섞는다
+##   meta "floor_slices": [벌 수, n] 면 바닥은 큰 무늬를 n x n 으로 자른 조각 floor_s{벌}_{x%n}_{y%n} (이음매 없이 이어진다)
+##   meta "hidden_walls": true 면 벽은 그림 없는 충돌 타일 wall_hidden (나무·바위는 NatureRenderer·이중 격자가 그린다)
+##   meta "base_floor": true 면 바닥 칸은 기본 타일 그림의 바닥(풀밭)으로 깐다 (그 땅은 이중 격자가 그 위에 그린다)
+##   meta "overlay_prefix" (connect_floor 와 함께) 면 이어지는 그림(철길)을 바닥 대신 덧그림 층에 prefix + 이어진 쪽 글자로
 ## 한 맵에 타일 그림을 여러 개 섞어 쓸 수 있다 (구역마다 다른 그림): 칸마다 pick 이 고른다.
 
 const FLOOR := "Floor"
 const WALLS := "Walls"
+## 바닥 위 덧그림 층 (철길처럼 바닥 무늬 위에 얹는 그림, 충돌 없음)
+const OVERLAY := "Overlay"
 
 
 ## tilesets: 쓸 타일 그림들 (첫 번째가 기본). pick: 칸(Vector2i) → 타일 그림 이름 (없으면 전부 기본)
@@ -30,7 +36,8 @@ static func build(map: LevelMap, theme: ThemeData, tilesets: Array[String] = ["t
 		var meta := theme.load_json(tilesets[i])
 		_add_source(tile_set, i, theme.load_texture(tilesets[i]), meta)
 		sets[tilesets[i]] = {"source": i, "tiles": meta.get("tiles", {}), "over_floor": bool(meta.get("wall_over_floor", false)),
-			"connect": bool(meta.get("connect_floor", false)), "edge": bool(meta.get("edge_floor", false))}
+			"connect": bool(meta.get("connect_floor", false)), "edge": bool(meta.get("edge_floor", false)),
+			"name": tilesets[i], "meta": meta}
 	root.set_meta(&"sets", sets)
 	root.set_meta(&"default_set", tilesets[0])
 	root.set_meta(&"pick", pick)
@@ -40,6 +47,12 @@ static func build(map: LevelMap, theme: ThemeData, tilesets: Array[String] = ["t
 	floor_layer.tile_set = tile_set
 	floor_layer.collision_enabled = false
 	root.add_child(floor_layer)
+
+	var overlay_layer := TileMapLayer.new()
+	overlay_layer.name = OVERLAY
+	overlay_layer.tile_set = tile_set
+	overlay_layer.collision_enabled = false
+	root.add_child(overlay_layer)
 
 	var wall_layer := TileMapLayer.new()
 	wall_layer.name = WALLS
@@ -59,25 +72,54 @@ static func _set_for(root: Node2D, cell: Vector2i) -> Dictionary:
 	return sets.get(set_name, sets[root.get_meta(&"default_set")])
 
 
+## 그 칸의 타일 그림 정보 (source · tiles · meta(json) · name)
+static func set_info(root: Node2D, cell: Vector2i) -> Dictionary:
+	return _set_for(root, cell)
+
+
+## 기본 타일 그림 정보 (풀밭)
+static func default_set(root: Node2D) -> Dictionary:
+	var sets: Dictionary = root.get_meta(&"sets")
+	return sets[root.get_meta(&"default_set")]
+
+
 ## 칸 하나를 (다시) 그린다. 맵이 바뀌었을 때(나무를 벰) 그 칸과 둘레 칸에 부른다
 static func paint(root: Node2D, map: LevelMap, cell: Vector2i, stump: bool = false) -> void:
 	var tile_info := _set_for(root, cell)
 	var tiles: Dictionary = tile_info["tiles"]
 	var source: int = tile_info["source"]
+	var meta: Dictionary = tile_info["meta"]
 	var floor_layer := root.get_node(FLOOR) as TileMapLayer
 	var wall_layer := root.get_node(WALLS) as TileMapLayer
+	var overlay_layer := root.get_node_or_null(OVERLAY) as TileMapLayer
+	if overlay_layer != null:
+		overlay_layer.erase_cell(cell)
+	# 바닥 무늬를 가져올 그림: base_floor 면 기본 그림(풀밭) — 그 땅(마을 흙)은 이중 격자가 위에 그린다
+	var base_floor := bool(meta.get("base_floor", false))
+	var floor_info := default_set(root) if base_floor else tile_info
+	var floor_tiles: Dictionary = floor_info["tiles"]
+	var floor_source: int = floor_info["source"]
 	if map.is_floor(cell):
 		wall_layer.erase_cell(cell)
-		var floor_name := _floor_name(tiles, map, cell, stump)
+		var floor_name := _floor_name(floor_tiles, floor_info["meta"], map, cell, stump)
 		if bool(tile_info["connect"]):
 			# 이어지는 바닥(철길): 같은 그림이 놓인 이웃 쪽을 보고 곧은 것·꺾인 것을 고른다
 			var suffix := ""
 			for pair: Array in [["n", Vector2i.UP], ["s", Vector2i.DOWN], ["w", Vector2i.LEFT], ["e", Vector2i.RIGHT]]:
 				if _set_for(root, cell + (pair[1] as Vector2i))["source"] == source:
 					suffix += String(pair[0])
-			if tiles.has("floor_%s" % suffix):
-				floor_name = "floor_%s" % suffix
-		elif bool(tile_info.get("edge", false)) and floor_name != "floor_stump":
+			var prefix := String(meta.get("overlay_prefix", ""))
+			if prefix.is_empty():
+				if tiles.has("floor_%s" % suffix):
+					floor_name = "floor_%s" % suffix
+			elif overlay_layer != null:
+				# 바닥은 풀밭 그대로, 철길은 덧그림 층에
+				var over_name := prefix + suffix
+				if not tiles.has(over_name):
+					over_name = prefix.trim_suffix("_")
+				if tiles.has(over_name):
+					overlay_layer.set_cell(cell, source, _coords(tiles, over_name))
+		elif bool(tile_info.get("edge", false)) and floor_name != "floor_stump" and not base_floor:
 			# 흙길·마을 흙: 다른 땅과 맞닿은 쪽에 풀이 번져 자연스럽게 이어진다
 			var edge := ""
 			for pair: Array in [["n", Vector2i.UP], ["s", Vector2i.DOWN], ["w", Vector2i.LEFT], ["e", Vector2i.RIGHT]]:
@@ -86,12 +128,20 @@ static func paint(root: Node2D, map: LevelMap, cell: Vector2i, stump: bool = fal
 					edge += String(pair[0])
 			if not edge.is_empty() and tiles.has("floor_edge_%s" % edge):
 				floor_name = "floor_edge_%s" % edge
-		floor_layer.set_cell(cell, source, _coords(tiles, floor_name))
+		floor_layer.set_cell(cell, floor_source, _coords(floor_tiles, floor_name))
 	elif map.is_wall(cell):
 		if bool(tile_info["over_floor"]):
-			floor_layer.set_cell(cell, source, _coords(tiles, "floor"))
-		wall_layer.set_cell(cell, source, _coords(tiles, _wall_name(tiles, map, cell)))
+			var under := "floor"
+			if (floor_info["meta"] as Dictionary).has("floor_slices"):
+				under = _floor_name(floor_tiles, floor_info["meta"], map, cell, false)
+			floor_layer.set_cell(cell, floor_source, _coords(floor_tiles, under))
+		wall_layer.set_cell(cell, source, _coords(tiles, _wall_name(tiles, meta, map, cell)))
 	elif map.is_pit(cell):
+		if bool(meta.get("hidden_walls", false)):
+			# 물은 이중 격자(terrain_water)가 그린다: 칸에는 풀밭 + 그림 없는 구덩이 충돌만
+			floor_layer.set_cell(cell, floor_source, _coords(floor_tiles, _floor_name(floor_tiles, floor_info["meta"], map, cell, false)))
+			wall_layer.set_cell(cell, source, _coords(tiles, "pit"))
+			return
 		# 물: 물이 아닌 쪽마다 물가(풀둑·모래·거품), 안쪽은 칸 좌표로 물결을 섞는다
 		var pit_name := "pit"
 		var shore := ""
@@ -140,9 +190,15 @@ static func cell_noise(cell: Vector2i, scale: float, seed: int) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), ty)
 
 
-static func _floor_name(tiles: Dictionary, map: LevelMap, cell: Vector2i, stump: bool) -> String:
+static func _floor_name(tiles: Dictionary, meta: Dictionary, map: LevelMap, cell: Vector2i, stump: bool) -> String:
 	if stump and tiles.has("floor_stump"):
 		return "floor_stump"
+	# 큰 무늬 조각: 칸 좌표로 이어 붙인다 (몇 벌 중 어느 것인지는 n x n 묶음마다 섞는다)
+	var slices: Array = meta.get("floor_slices", [])
+	if slices.size() == 2:
+		var n := int(slices[1])
+		var v := cell_hash(Vector2i(cell.x / n, cell.y / n), 9) % int(slices[0])
+		return "floor_s%d_%d_%d" % [v, posmod(cell.x, n), posmod(cell.y, n)]
 	if tiles.has("floor_shadow") and map.is_wall(cell + Vector2i.UP):
 		return "floor_shadow"
 	# 드문 장식 무늬 (꽃·돌멩이·배수구 등): 칸마다 섞인 값으로 고른다
@@ -184,7 +240,9 @@ static func _is_front(tiles: Dictionary, map: LevelMap, cell: Vector2i) -> bool:
 	return _is_face(map, cell) or _is_upper(tiles, map, cell)
 
 
-static func _wall_name(tiles: Dictionary, map: LevelMap, cell: Vector2i) -> String:
+static func _wall_name(tiles: Dictionary, meta: Dictionary, map: LevelMap, cell: Vector2i) -> String:
+	if bool(meta.get("hidden_walls", false)) and tiles.has("wall_hidden"):
+		return "wall_hidden"
 	if _is_face(map, cell):
 		return _face_name(tiles, map, cell)
 	if _is_upper(tiles, map, cell):

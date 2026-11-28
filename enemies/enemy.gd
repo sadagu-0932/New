@@ -52,6 +52,7 @@ func _ready() -> void:
 	sprite.sprite_frames = DB.theme.load_sheet(data.sheet)
 	sprite.play(&"idle")
 	add_child(sprite)
+	GroundShadow.attach(self, sprite, data.body_radius > 12.0)
 
 	hurtbox = Hurtbox.new()
 	hurtbox.collision_layer = Layers.ENEMY_HURTBOX
@@ -211,8 +212,26 @@ func _die() -> void:
 	collision_mask = 0
 	hurtbox.shape_node.disabled = true
 	Effect.spawn(&"enemy_death", global_position)
+	drop_loot()
 	Events.enemy_died.emit(self)
 	queue_free()
+
+
+## 수집품을 떨어뜨린다 (스토리판 바깥 세상에서만, 게임 RNG 로 굴림)
+func drop_loot() -> void:
+	if data == null or data.loot_item.is_empty() or not Game.is_story_mode():
+		return
+	var level := get_parent().get_parent() as Level
+	if level == null or level.area == null:
+		return
+	if Game.rng.randf() >= data.loot_chance:
+		return
+	var drop := ItemPickup.new()
+	drop.item_id = data.loot_item
+	drop.count = maxi(data.loot_count, 1)
+	drop.loot = true
+	drop.position = position
+	get_parent().add_child.call_deferred(drop)
 
 
 func _update_visual() -> void:

@@ -2,9 +2,10 @@ class_name InventoryPanel
 extends CanvasLayer
 ## 인벤토리 화면 (스토리판). 키 하나(기본 Tab)로 열고, 열려 있는 동안 게임이 멈춘다.
 ## 네모 칸에 아이콘이 놓이고, 칸에 마우스를 올리면(또는 방향키로 고르면) 이름·설명·능력치 글상자가 뜬다.
-##  - 왼쪽: 장착 칸(무기 + 투구·갑옷·바지), 스킬 칸(Q·F), 보유 스킬
+##  - 왼쪽: 장착 칸(무기 + 투구·갑옷·바지), 스킬 칸(Q·F) + 아티팩트 칸 둘, 보유 스킬
 ##  - 오른쪽: 소지품 칸 (장착한 것은 장착 칸으로 옮겨져 여기엔 없다)
-##  - 클릭·Enter: 장착 / 사용 / 읽기 / 스킬을 Q 에 지정.  우클릭·F: 스킬을 F 에 지정.  입은 갑옷 칸을 누르면 벗는다
+##  - 클릭·Enter: 장착 / 사용 / 읽기 / 제작(설계도) / 스킬을 고른 칸에 지정.  입은 갑옷·낀 아티팩트 칸을 누르면 벗는다
+##  - 패시브는 가지고만 있으면 늘 적용된다 (소지품 칸에 보임)
 ##  - 방향키·WASD 로 칸 이동, Esc·Tab 닫기
 ## 스킬 지정과 장착 변경은 전투 중·보스방에서는 못 한다. 소모품 사용·자료 읽기는 언제나 된다.
 ## 내용은 전부 data 에서 온다 (아이템 = data/items/*.tres, 글 = data/inventory.tres).
@@ -13,6 +14,7 @@ extends CanvasLayer
 ## 칸 종류
 const KIND_WEAPON := "weapon"
 const KIND_ARMOR := "armor"
+const KIND_ARTIFACT := "artifact"
 const KIND_SKILL_Q := "skill_q"
 const KIND_SKILL_F := "skill_f"
 const KIND_SKILL := "skill"
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_add_caption("인벤토리", Vector2(LEFT_X, 6), COLOR_SELECTED)
 	_add_caption("장착", Vector2(LEFT_X, TOP_Y - 13))
 	_add_caption("스킬", Vector2(LEFT_X, TOP_Y + ROW_STEP - 13))
+	_add_caption("아티팩트", Vector2(LEFT_X + (SLOT + GAP) * 3, TOP_Y + ROW_STEP - 13))
 	_add_caption("보유 스킬", Vector2(LEFT_X, TOP_Y + ROW_STEP * 2 - 13))
 	_add_caption("소지품", Vector2(BAG_X, TOP_Y - 13))
 	_canvas = Control.new()
@@ -202,7 +205,9 @@ func _process(delta: float) -> void:
 		_notice.visible = _notice_left > 0.0
 
 
-func _show_notice(text: String) -> void:
+## good = 잘 된 일(제작·사용)은 초록, 아니면 붉게
+func _show_notice(text: String, good: bool = false) -> void:
+	_notice.add_theme_color_override(&"font_color", Color(0.55, 0.9, 0.5) if good else Color(0.95, 0.5, 0.45))
 	_notice.text = text
 	_notice.visible = true
 	_notice_left = NOTICE_SECONDS
@@ -230,6 +235,12 @@ func _build_slots() -> void:
 		n_armor += 1
 	slots.append({"kind": KIND_SKILL_Q, "rect": _slot_rect(LEFT_X, TOP_Y + ROW_STEP), "entry": inv.skill_data(Inventory.SLOT_Q)})
 	slots.append({"kind": KIND_SKILL_F, "rect": _slot_rect(LEFT_X + step, TOP_Y + ROW_STEP), "entry": inv.skill_data(Inventory.SLOT_F)})
+	# 아티팩트 칸: 스킬 칸 오른쪽 (data/inventory.tres 의 artifact_slots)
+	var n_art := 3
+	for art_slot: String in DB.inventory.artifact_slots:
+		slots.append({"kind": KIND_ARTIFACT, "slot": art_slot, "rect": _slot_rect(LEFT_X + n_art * step, TOP_Y + ROW_STEP),
+			"entry": inv.equipped_armor(art_slot)})
+		n_art += 1
 	var i := 0
 	for s in DB.skills:
 		if inv.owned_skills.has(s.id):
@@ -306,6 +317,23 @@ static func detail_text(entry: Variant) -> String:
 		lines.append("반사 %d · 탄약 +%d" % [w.parry.reflect_damage, w.parry.ammo_on_parry])
 	for mod in item.stat_mods:
 		lines.append(mod_text(mod))
+	match item.category:
+		ItemData.Category.PASSIVE:
+			lines.append(DB.inventory.text_passive_hint)
+		ItemData.Category.ARTIFACT:
+			lines.append(DB.inventory.text_artifact_hint)
+		ItemData.Category.BLUEPRINT:
+			# 만들어지는 것 + 재료 (가진 수 / 필요 수)
+			var out := DB.item(item.craft_output)
+			if out != null:
+				lines.append("→ %s" % out.display_name)
+				for mod in out.stat_mods:
+					lines.append("  " + mod_text(mod))
+			for id: String in item.craft_cost:
+				var need := int(item.craft_cost[id])
+				var mat := DB.item(id)
+				lines.append(DB.inventory.text_craft_line % [mat.display_name if mat != null else id, Story.inventory.count(id), need])
+			lines.append(DB.inventory.text_blueprint_hint)
 	return "\n".join(lines)
 
 
@@ -337,6 +365,8 @@ func _update_view() -> void:
 	elif slot["entry"] == null and slot["kind"] == KIND_ARMOR:
 		# 빈 장착 칸: 무슨 칸인지
 		text = "%s 칸" % DB.inventory.armor_slot_names[slot["slot"]]
+	elif slot["entry"] == null and slot["kind"] == KIND_ARTIFACT:
+		text = "%s 칸\n%s" % [DB.inventory.category_names[ItemData.Category.ARTIFACT], DB.inventory.text_artifact_hint]
 	_tip.visible = not text.is_empty()
 	if _tip.visible:
 		_tip_label.text = text
@@ -361,7 +391,7 @@ func _help_text(slot: Dictionary) -> String:
 			action = "클릭·Enter %s 칸에 넣기" % _slot_key(skill_target)
 		KIND_SKILL_Q, KIND_SKILL_F:
 			action = "클릭·Enter 이 칸을 바꾸기 → 아래 스킬을 고르세요"
-		KIND_ARMOR:
+		KIND_ARMOR, KIND_ARTIFACT:
 			action = "클릭·Enter 벗기" if entry != null else ""
 		KIND_BAG:
 			var item := entry as ItemData
@@ -373,6 +403,10 @@ func _help_text(slot: Dictionary) -> String:
 						action = "클릭·Enter 사용"
 					ItemData.Category.DOCUMENT:
 						action = "클릭·Enter 읽기"
+					ItemData.Category.ARTIFACT:
+						action = "클릭·Enter 끼기"
+					ItemData.Category.BLUEPRINT:
+						action = "클릭·Enter 제작"
 	return ("%s · Esc 닫기" % action) if not action.is_empty() else "방향키 이동 · Esc 닫기"
 
 
@@ -392,6 +426,9 @@ func _draw_slots() -> void:
 		if icon == null and slot["kind"] == KIND_ARMOR:
 			# 빈 갑옷류 칸: 투구·갑옷·바지 윤곽을 흐리게 (글자 대신 그림)
 			icon = _slot_icon(String(slot["slot"]))
+		elif icon == null and slot["kind"] == KIND_ARTIFACT:
+			var anim := StringName(DB.inventory.artifact_slot_icon)
+			icon = _item_icons.get_frame_texture(anim, 0) if _item_icons.has_animation(anim) else null
 		if icon != null:
 			# 다른 칸(바꾸려는 칸이 아닌 쪽)에 이미 있는 스킬은 흐리게 → 고를 수 없음
 			var dim := kind == KIND_SKILL and Story.inventory.skill_ids[1 - skill_target] == entry_id(slot["entry"])
@@ -480,7 +517,7 @@ func activate(to_f: bool = false) -> void:
 				_show_notice(DB.inventory.text_skill_in_other_slot % _slot_key(1 - target))
 			elif inv.set_skill(target, id):
 				Audio.play("ui_confirm")
-		KIND_ARMOR:
+		KIND_ARMOR, KIND_ARTIFACT:
 			if restricted:
 				_show_notice(DB.inventory.text_in_combat)
 			elif inv.equip((entry as ItemData).id):
@@ -496,11 +533,29 @@ func activate(to_f: bool = false) -> void:
 				ItemData.Category.CONSUMABLE:
 					if inv.use(item.id, _player()):
 						Audio.play("ui_confirm")
-						_show_notice(DB.inventory.text_used)
+						_show_notice(DB.inventory.text_used, true)
 					else:
 						_show_notice(DB.inventory.text_cannot_use)
 				ItemData.Category.DOCUMENT:
 					_show_document(item)
+				ItemData.Category.ARTIFACT:
+					if restricted:
+						_show_notice(DB.inventory.text_in_combat)
+					elif inv.equip(item.id):
+						Audio.play("ui_confirm")
+					else:
+						_show_notice(DB.inventory.text_artifact_full)
+				ItemData.Category.BLUEPRINT:
+					# 재료를 써서 만든다 (설계도는 남는다)
+					if inv.craft(item.id):
+						Audio.play("chest_open")
+						var made := DB.item(item.craft_output)
+						_show_notice(DB.inventory.text_crafted % (made.display_name if made != null else item.craft_output), true)
+						Events.item_gained.emit(item.craft_output, 1)
+					else:
+						_show_notice(DB.inventory.text_cannot_craft)
+				ItemData.Category.PASSIVE:
+					_show_notice(DB.inventory.text_passive_hint)
 
 
 func _show_document(item: ItemData) -> void:

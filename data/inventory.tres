@@ -22,6 +22,8 @@ armor_slot_names = {
 "armor": "갑옷",
 "pants": "바지"
 }
+artifact_slots = Array[String](["artifact_1", "artifact_2"])
+artifact_slot_icon = "slot_artifact"
 start_skills = Array[String](["blink", "absorb", "decoy", "shockwave", "mark"])
 start_skill_q = ""
 skill2_unlock_flag = "prologue_done"
@@ -30,10 +32,13 @@ stat_names = {
 "move_speed": "이동 속도",
 "hurt_invuln_ticks": "피격 후 무적",
 "ranged_damage": "사격 데미지",
-"melee_damage": "근접 데미지"
+"melee_damage": "근접 데미지",
+"magazine": "탄창",
+"melee_ammo": "근접 적중 탄약",
+"dodge_cooldown": "회피 대기 시간"
 }
 tab_names = Array[String](["스킬", "무기", "갑옷", "아이템"])
-category_names = Array[String](["무기", "갑옷", "소모품", "재료", "자료"])
+category_names = Array[String](["무기", "갑옷", "소모품", "재료·수집품", "자료", "패시브", "아티팩트", "설계도"])
 text_in_combat = "전투 중에는 바꿀 수 없다"
 text_skill2_locked = "스킬2 칸은 아직 잠겨 있다"
 text_skill_in_other_slot = "이미 %s 칸에 있는 스킬이다"
@@ -41,3 +46,10 @@ text_empty = "가진 것이 없다"
 text_equipped = "장착"
 text_used = "사용했다"
 text_cannot_use = "지금은 쓸 필요가 없다"
+text_artifact_full = "아티팩트 칸이 가득 찼다 — 낀 것을 눌러 빼기"
+text_crafted = "제작: %s"
+text_cannot_craft = "재료가 모자라다"
+text_craft_line = "%s %d/%d"
+text_blueprint_hint = "누르면 제작 (설계도는 남는다)"
+text_passive_hint = "가지고 있으면 늘 적용"
+text_artifact_hint = "아티팩트 칸에 끼면 적용"

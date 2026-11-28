@@ -34,10 +34,16 @@ var _fade_target: float = 1.0
 var _on_faded: Callable = Callable()
 ## 순간이동 연출 중 (두 번 겹치지 않게)
 var _teleporting: bool = false
+## 머리 위 획득 알림이 한꺼번에 여러 개일 때 쌓는 칸 수 · 마지막 알림 시각 (ms)
+var _popup_stack: int = 0
+var _popup_msec: int = -100000
+## 프롤로그 체크포인트: 들어와 본 가장 뒤 구역 번호 (쓰러지면 처음이 아니라 그 구역 입구에서 다시. 0 = 없음)
+var _checkpoint_section: int = 0
 
 
 func _ready() -> void:
 	add_child(Hud.new())
+	add_child(ObjectiveTracker.new())
 	add_child(HintDisplay.new())
 	add_child(BossBar.new())
 	add_child(DialoguePlayer.new())
@@ -85,7 +91,9 @@ func _ready() -> void:
 	Events.area_exit_entered.connect(_on_area_exit)
 	Events.waystone_touched.connect(_on_waystone_touched)
 	Events.item_picked.connect(_on_item_picked)
+	Events.item_gained.connect(_on_item_gained)
 	Events.document_read.connect(_on_document_read)
+	Events.section_entered.connect(_on_section_entered)
 	if DB.game_config.start_fullscreen:
 		set_fullscreen(true)
 	go_title()
@@ -225,6 +233,7 @@ func _apply_loadout() -> void:
 ## 새 게임: 프롤로그(기존 튜토리얼)부터. 시작하자마자 입구에서 자동저장
 func start_new_game() -> void:
 	Story.reset()
+	_checkpoint_section = 0
 	_start_run()
 	saves.save_auto("start")
 
@@ -240,17 +249,37 @@ func load_save(save: Dictionary) -> void:
 	if state.is_empty():
 		return
 	Story.from_dict(state.get("story", {}))
+	_checkpoint_section = 0
 	_start_run(state)
 	saves.mark_loaded(state)
 
 
 ## 죽은 뒤: 마지막 저장 지점에서 부활 (저장이 하나도 없으면 새 게임)
+## 프롤로그(연구소 지하)에서는 처음으로 돌아가지 않고 들어와 있던 구역 입구에서 다시 (체크포인트)
 func respawn() -> void:
+	if _in_prologue() and _checkpoint_section >= 2:
+		var sections := DB.story.prologue.sections
+		var sd := sections[_checkpoint_section - 1] if _checkpoint_section <= sections.size() else null
+		# 탄약: 탄약을 비우는 구역(근접)은 0, 아니면 가득 (앞 구역을 지나며 비워진 것을 되돌린다)
+		_start_run({"spawn": _checkpoint_section, "ammo": 0 if sd != null and sd.drain_ammo else 999})
+		Events.toast.emit(DB.story.text_checkpoint)
+		return
 	var save := StorySave.latest()
 	if save.is_empty():
 		start_new_game()
 	else:
 		load_save(save)
+
+
+## 지금 프롤로그(연구소 지하)를 하는 중인지
+func _in_prologue() -> bool:
+	return run != null and run.level != null and run.level.tutorial != null and run.level.area == null
+
+
+## 프롤로그 구역에 들어섬 → 체크포인트 (골렘에게 쓰러져 깨어난 뒤에는 바꾸지 않는다)
+func _on_section_entered(index: int) -> void:
+	if _in_prologue() and not Story.has_flag("prologue_awake"):
+		_checkpoint_section = maxi(_checkpoint_section, index)
 
 
 ## 다른 지역으로 넘어간다 (화면이 바뀐다). 체력·탄약은 그대로 들고 간다
@@ -367,11 +396,27 @@ func _on_item_picked(item_id: String) -> void:
 	var item := DB.item(item_id)
 	if item == null:
 		return
-	Events.toast.emit(DB.story.text_item_picked % item.display_name)
+	# 목표("…을 줍기")가 알 수 있게 주운 적이 있다는 진행도를 남긴다
+	Story.set_flag("got:%s" % item_id)
 	Audio.play("ui_confirm")
 	# 자료는 줍자마자 펼쳐 보여준다 (자료 발견 연출)
 	if item.category == ItemData.Category.DOCUMENT:
 		_pending_document = item_id
+
+
+## 아이템이 들어옴 → 플레이어 머리 위에 "+ 이름" (여러 개가 한꺼번에 들어오면 위로 쌓인다)
+func _on_item_gained(item_id: String, count: int) -> void:
+	var item := DB.item(item_id)
+	var p := _player()
+	if item == null or p == null or run == null or run.level == null:
+		return
+	var now := Time.get_ticks_msec()
+	_popup_stack = _popup_stack + 1 if now - _popup_msec < 250 else 0
+	_popup_msec = now
+	var text := DB.story.text_gained % item.display_name if count <= 1 \
+		else DB.story.text_gained_many % [item.display_name, count]
+	var at := p.global_position + Vector2(0, -DB.feel.float_text_height - _popup_stack * DB.feel.float_text_stack)
+	FloatText.spawn(run.level.effects, at, text, Color(0.97, 0.88, 0.55))
 
 
 ## 자료를 읽은 뒤: 그 자료에 딸린 글이 있으면 흘려 보낸다 (data/story.tres 의 "read:<id>")
@@ -407,6 +452,7 @@ func _on_ladder_climbed() -> void:
 ## 프롤로그 끝 → 바깥 세상의 연구소에서 시작. 스킬 칸이 하나 더 열린다
 func _on_prologue_finished() -> void:
 	Story.set_flag("prologue_done")
+	_checkpoint_section = 0
 	Story.area = DB.story.after_prologue_area
 	_start_run()
 	saves.save_auto("start")

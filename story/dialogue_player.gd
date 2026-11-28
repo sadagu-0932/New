@@ -10,8 +10,8 @@ const FADE_SPEED := 4.0
 ## 하단 안내 문구 바로 윗줄 (위쪽은 표지판 글상자·보스 체력 바와 겹친다)
 ## 안내 문구가 여러 줄이면 그 위로 올라간다 (HintDisplay.top_y)
 const TOP := 142
-## 안내 문구 윗줄과의 간격 (px)
-const GAP := 2
+## 안내 문구 윗줄과의 간격 (px, 두 글의 바탕 네모가 겹치지 않게)
+const GAP := 4
 
 var _label: Label
 var _queue: Array[String] = []
@@ -28,6 +28,7 @@ func _ready() -> void:
 	_label.add_theme_color_override(&"font_color", Color(0.62, 0.86, 0.9))
 	_label.modulate.a = 0.0
 	add_child(_label)
+	TextBacking.attach(_label)
 	Events.story_triggered.connect(_on_story_triggered)
 	Events.run_started.connect(clear)
 

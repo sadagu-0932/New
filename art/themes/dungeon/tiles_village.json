@@ -234,5 +234,8 @@
       0
     ]
   },
-  "edge_floor": true
+  "edge_floor": true,
+  "dual": "terrain_village",
+  "base_floor": true,
+  "decor": "village"
 }

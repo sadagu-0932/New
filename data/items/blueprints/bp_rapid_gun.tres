@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "bp_rapid_gun"
+display_name = "설계도: 연사형 마석총"
+description = "재료를 모으면 이 도면대로 만들 수 있다."
+category = 7
+icon = &"bp_gun"
+order = 1
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""
+craft_output = "rapid_gun"
+craft_cost = {"shooter_core": 3, "scrap": 2}

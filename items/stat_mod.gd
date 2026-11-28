@@ -8,6 +8,9 @@ extends Resource
 ##   hurt_invuln_ticks 피격 후 무적 틱
 ##   ranged_damage     사격 데미지 배율 (기본 1)
 ##   melee_damage      근접·반사탄 데미지 배율 (기본 1)
+##   magazine          탄창 크기 (발)
+##   melee_ammo        근접이 적에게 맞을 때 돌아오는 탄약 (발)
+##   dodge_cooldown    회피 대기 시간 배율 (기본 1, 작을수록 자주)
 ## 화면에 보일 이름은 data/inventory.tres 의 stat_names
 
 enum Op { ADD, MUL }

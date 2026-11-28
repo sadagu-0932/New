@@ -16,6 +16,7 @@ func run_all() -> void:
 	await test_weapon_swap()
 	await test_armor()
 	await test_consumables()
+	await test_passives_artifacts_crafting()
 	await test_skills()
 	await test_combat_lock()
 	await test_panel()
@@ -60,7 +61,7 @@ func test_item_data() -> void:
 	for cat in ItemData.Category.values():
 		var n := int(per_cat.get(cat, 0))
 		# 자료는 골렘이 떨어뜨리는 것(S7)이 더해진다
-		check(n >= 1 and n <= 7, "분류 %s: 임시 아이템 %d개" % [DB.inventory.category_names[cat], n])
+		check(n >= 1 and n <= 10, "분류 %s: 임시 아이템 %d개" % [DB.inventory.category_names[cat], n])
 	var ordered := true
 	var list := DB.items_sorted()
 	for i in list.size() - 1:
@@ -197,6 +198,55 @@ func test_consumables() -> void:
 	inv.add("no_such_item")
 	check(not inv.has("no_such_item"), "없는 아이템 id 는 무시")
 	p.health.current = p.health.maximum
+
+
+## 패시브(가지고 있으면 늘 적용) · 아티팩트(칸에 껴야 적용, 두 칸) · 설계도(재료로 장비 제작, 설계도는 남음)
+func test_passives_artifacts_crafting() -> void:
+	var inv := Story.inventory
+	var p := _p()
+	var base_hp := p.health.maximum
+	inv.add("passive_vitality")
+	check(p.health.maximum == base_hp + 1, "패시브: 가지기만 해도 최대 체력 +1 (%d)" % p.health.maximum)
+	var mag := p.ammo.maximum
+	inv.add("passive_bandolier")
+	check(p.ammo.maximum == mag + 4, "패시브: 탄창 +4 (%d)" % p.ammo.maximum)
+	inv.add("passive_reflex")
+	check(is_equal_approx(p.dodge.cooldown_scale, 0.75), "패시브: 회피 대기 시간 ×0.75")
+	inv.remove("passive_vitality")
+	inv.remove("passive_bandolier")
+	inv.remove("passive_reflex")
+	check(p.health.maximum == base_hp and p.ammo.maximum == mag and is_equal_approx(p.dodge.cooldown_scale, 1.0), "패시브를 잃으면 원래 수치")
+	# 아티팩트: 두 칸, 낀 것만 적용
+	inv.add("art_resonance")
+	inv.add("art_mana_heart")
+	inv.add("art_lab_tag")
+	check(is_equal_approx(p._ranged_mult, 1.0), "아티팩트는 가지기만 해서는 적용 안 됨")
+	check(inv.equip("art_resonance") and is_equal_approx(p._ranged_mult, 1.25), "아티팩트를 끼면 적용 (사격 ×1.25)")
+	check(inv.equip("art_mana_heart") and p.health.maximum == base_hp + 2, "두 번째 아티팩트 칸 (최대 체력 +2)")
+	check(not inv.equip("art_lab_tag") and inv.equipped_artifacts().size() == 2, "칸이 다 차면 더 못 낌")
+	check(inv.equip("art_resonance") and inv.artifact_slot_of("art_resonance") == "" and inv.equip("art_lab_tag"),
+		"낀 것을 다시 고르면 빠지고 빈 칸에 다른 것을 낄 수 있음")
+	inv.equip("art_mana_heart")
+	inv.equip("art_lab_tag")
+	check(inv.equipped_artifacts().is_empty() and p.health.maximum == base_hp, "다 빼면 원래 수치")
+	# 설계도: 재료가 모자라면 못 만들고, 다 있으면 재료를 쓰고 장비가 생긴다
+	inv.add("bp_plated_coat")
+	var coats := inv.count("plated_coat")
+	check(not inv.can_craft("bp_plated_coat") and not inv.craft("bp_plated_coat"), "재료가 모자라면 제작 안 됨")
+	var bp := DB.item("bp_plated_coat")
+	for id: String in bp.craft_cost:
+		inv.add(id, int(bp.craft_cost[id]))
+	check(inv.craft("bp_plated_coat") and inv.count("plated_coat") == coats + 1 and inv.has("bp_plated_coat"),
+		"재료가 다 있으면 제작 → 장비가 생기고 설계도는 남음")
+	var used_all := true
+	for id: String in bp.craft_cost:
+		if inv.count(id) != 0 and DB.item(id).category == ItemData.Category.MATERIAL and id != "scrap":
+			used_all = false
+	check(used_all and not inv.can_craft("bp_plated_coat"), "재료는 쓰여 없어짐")
+	# 모든 설계도는 있는 장비를 만든다
+	for item in DB.items_sorted():
+		if item.category == ItemData.Category.BLUEPRINT:
+			check(DB.item(item.craft_output) != null and not item.craft_cost.is_empty(), "설계도 %s → %s" % [item.id, item.craft_output])
 
 
 func test_skills() -> void:

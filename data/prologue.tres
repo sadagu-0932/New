@@ -90,6 +90,7 @@ story_id = "tutorial_section_7"
 
 [resource]
 script = ExtResource("1")
+ammo_empty_hint = "[명령] 탄약 소진 · 우클릭 근접으로 대상을 치면 탄약 회수"
 sections = Array[ExtResource("2")]([SubResource("section_1"), SubResource("section_2"), SubResource("section_3"), SubResource("section_4"), SubResource("section_5"), SubResource("section_6"), SubResource("section_7")])
 story_trigger_radius = 24.0
 pre_start_hint = ""

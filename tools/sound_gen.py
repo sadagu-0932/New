@@ -284,6 +284,14 @@ def grass_cut() -> np.ndarray:
     return mix(swish, tone(0.05, 900, 500, triangle, decay=2.0) * 0.15)
 
 
+def chest_open() -> np.ndarray:
+    # 상자 열기: 나무 뚜껑 "끼익-툭" + 반짝이는 세 음
+    creak = lowpass(saw(sweep(0.18, 140, 220)), 0.3) * env(int(RATE * 0.18), 0.02, 1.5) * 0.6
+    thud = tone(0.08, 110, 70, sine, decay=2.5) * 0.7
+    chime = seq(*[tone(0.07, note(s), wave_fn=triangle, decay=1.2) for s in (12, 16, 19)])
+    return mix(creak, at(thud, 0.16), at(chime, 0.2) * 0.55)
+
+
 def start() -> np.ndarray:
     # 출발선 통과: 짧은 "띠-링!"
     return seq(tone(0.06, note(12), wave_fn=square, duty=0.25, decay=0.8), tone(0.2, note(19), wave_fn=square, duty=0.25, decay=1.6))
@@ -364,6 +372,8 @@ SOUNDS = {
     # 스토리판 순간이동 (맨 뒤에 둔다: 앞 소리들의 잡음 난수가 바뀌지 않게)
     "teleport_out": (teleport_out, 0.6), "teleport_in": (teleport_in, 0.65),
     "grass_cut": (grass_cut, 0.35),
+    # 상자 열기 (맨 뒤에: 앞 소리들의 잡음 난수가 바뀌지 않게)
+    "chest_open": (chest_open, 0.6),
 }
 
 

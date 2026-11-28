@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("mod")
+stat = "move_speed"
+op = 1
+value = 1.15
+
+[sub_resource type="Resource" id="mod_2"]
+script = ExtResource("mod")
+stat = "max_hp"
+op = 0
+value = -1.0
+
+[resource]
+script = ExtResource("item")
+id = "art_wind_feather"
+display_name = "바람 깃털"
+description = "바람처럼 가볍다. 대신 덜 버틴다."
+category = 6
+icon = &"art_feather"
+order = 4
+stat_mods = Array[ExtResource("mod")]([SubResource("mod_1"), SubResource("mod_2")])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 speed = 200.0
-damage = 3
+damage = 6
 radius = 4.0
 lifetime_ticks = 70
 anim = &"player"

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_prompt.z_index = 50
 	_prompt.visible = false
 	add_child(_prompt)
+	TextBacking.attach(_prompt)
 
 
 func _physics_process(_delta: float) -> void:

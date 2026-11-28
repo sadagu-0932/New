@@ -71,6 +71,7 @@ slot_categories = {
 "teleport_out": "world",
 "teleport_in": "world",
 "grass_cut": "combat",
+"chest_open": "world",
 "ui_move": "ui",
 "ui_confirm": "ui"
 }

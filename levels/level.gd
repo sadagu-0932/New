@@ -26,7 +26,8 @@ const SPAWNS := {
 	# 스토리판 지역용
 	"E": [preload("res://story/props/area_exit.gd"), ""],
 	"Y": [preload("res://story/props/waystone.gd"), ""],
-	"$": [preload("res://story/props/item_pickup.gd"), ""],
+	# 맵에 놓아 둔 획득물은 상자 (열기 전에는 무엇이 들었는지 모른다)
+	"$": [preload("res://story/props/chest.gd"), ""],
 	"N": [preload("res://story/props/npc.gd"), ""],
 	"R": [preload("res://story/props/rubble.gd"), ""],
 	# 스토리판 프롤로그(연구소 지하): 사다리(바깥 세상에서는 바닥 승강구) · 실험 캡슐 · 깨진 캡슐
@@ -52,6 +53,8 @@ var area_director: AreaDirector
 var tiles: Node2D
 ## 베어 낼 수 있는 벽 관리 (숲)
 var breakable: BreakableWalls
+## 바깥 세상 그림 (나무·땅 장식·경계·구름 그림자, 화면 표시 전용). 그릴 것이 없는 맵이면 null
+var nature: NatureRenderer
 ## 플레이어가 장착할 스킬
 var skill: SkillData
 ## 현재 디버그 구간 (0 = 시작 지점, 1~7 = 구간)
@@ -74,6 +77,9 @@ func _ready() -> void:
 	else:
 		tiles = LevelBuilder.build(map, DB.theme)
 	add_child(tiles)
+	if area != null and NatureRenderer.wanted(tiles):
+		nature = NatureRenderer.new(self)
+		add_child(nature)
 	if area != null:
 		area_director = AreaDirector.new(self, area)
 	# 같은 종류 소품이 몇 번째인지 (지역 데이터와 짝짓기용)
@@ -132,6 +138,8 @@ func _ready() -> void:
 	if area != null:
 		breakable = BreakableWalls.new(self, area)
 		add_child(breakable)
+		if nature != null:
+			breakable.changed.connect(nature.refresh_cell)
 
 	Events.debug_section_step.connect(_on_debug_section_step)
 

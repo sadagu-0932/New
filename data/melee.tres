@@ -8,6 +8,6 @@ active_ticks = 12
 recovery_ticks = 8
 offset = 10.0
 radius = 10.0
-damage = 2
+damage = 1
 move_speed_mult = 0.5
 ammo_on_hit = 2

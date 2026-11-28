@@ -213,6 +213,8 @@ func _finish_collapse() -> void:
 		drop.taken_flag = "drop:%s" % d.drop_item
 		drop.position = position + Vector2(0, d.body_radius + LevelMap.TILE_SIZE)
 		get_parent().add_child(drop)
+	# 몸에서 떨어진 수집품 (설계도 재료)
+	drop_loot()
 	_become_wreck()
 	Events.boss_collapsed.emit(self)
 

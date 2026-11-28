@@ -32,6 +32,7 @@ func _ready() -> void:
 	_name.size = Vector2(320, 12)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_name)
+	TextBacking.attach(_name)
 	var back := ColorRect.new()
 	back.color = Color(0.06, 0.04, 0.08, 0.9)
 	back.position = Vector2((320 - BAR_SIZE.x) * 0.5 - 1, BAR_Y - 1)

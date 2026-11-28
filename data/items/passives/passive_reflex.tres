@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("mod")
+stat = "dodge_cooldown"
+op = 1
+value = 0.75
+
+[resource]
+script = ExtResource("item")
+id = "passive_reflex"
+display_name = "몸놀림"
+description = "회피한 뒤 다시 피하기까지 덜 기다린다."
+category = 5
+icon = &"passive_dodge"
+order = 5
+stat_mods = Array[ExtResource("mod")]([SubResource("mod_1")])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""

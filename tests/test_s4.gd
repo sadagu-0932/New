@@ -17,6 +17,7 @@ func run_all() -> void:
 	test_world_data()
 	await _boot()
 	await test_wake_in_lab()
+	await test_loot_and_objective()
 	await test_pickups()
 	await test_waystone()
 	await test_walk_to_village()
@@ -148,8 +149,9 @@ func test_world_data() -> void:
 				dirt_box = dirt_box.expand(Vector2i(x, y)).expand(Vector2i(x + 1, y + 1))
 	var fill := float(dirt) / float(dirt_box.get_area())
 	check(fill > 0.6 and fill < 0.9 and dirt_box.size.x < 40, "광산촌은 작고 둥그스름함 (가로 %d칸, 네모의 %d%% 를 채움)" % [dirt_box.size.x, int(fill * 100)])
-	for id: String in world.pickups:
-		check(DB.item(id) != null, "획득물 %s 는 있는 아이템" % id)
+	for contents: String in world.pickups:
+		var parsed := Chest.parse(contents)
+		check(not parsed.is_empty() and parsed.size() == contents.split(",").size(), "상자 %s 의 아이템이 모두 있는 아이템" % contents)
 	check(world.signs.any(func(t: String) -> bool: return t.contains("근접") and t.contains("벨 수")), "쓰러진 나무 길에서 나무를 벨 수 있다는 것을 알려줌 (표지판)")
 	var forbidden := ["처형", "은신", "돌진 베기", "재패링", "콤보", "연속"]
 	var bad: Array[String] = []
@@ -267,50 +269,88 @@ func test_wake_in_lab() -> void:
 	check(Story.inventory.skill2_unlocked(), "튜토리얼이 끝나면 스킬 칸이 하나 더 열림")
 	check(StorySave.latest()["state"]["story"]["area"] == "world" and StorySave.latest()["state"]["place"] == "연구소", "깨어난 자리에서 자동저장 (저장 목록에는 구역 이름)")
 	check(_props(Rubble).size() > 0, "부서진 벽의 잔해가 있음")
+	# 칸마다 그 땅의 타일 그림을 고른다 (바닥 무늬는 풀밭을 같이 쓰고 마을 흙·흙길은 이중 격자가 덮어도, 고른 그림은 땅마다 다르다)
 	var kinds := {}
-	for name: String in ["Floor", "Walls"]:
-		var layer := _lv().tiles.get_node(name) as TileMapLayer
-		kinds[layer.get_cell_source_id(world.level_map().spawn_cell)] = true
-		kinds[layer.get_cell_source_id(world.landmark("village_center"))] = true
-		kinds[layer.get_cell_source_id(Vector2i(1, 1))] = true
-		kinds[layer.get_cell_source_id(world.landmark("rail_mid"))] = true
-		kinds[layer.get_cell_source_id(world.landmark("trail_before_block_0"))] = true
-	kinds.erase(-1)
+	for cell: Vector2i in [world.level_map().spawn_cell, world.landmark("village_center"), Vector2i(1, 1),
+			world.landmark("rail_mid"), world.landmark("trail_before_block_0")]:
+		kinds[String(LevelBuilder.set_info(_lv().tiles, cell).get("name", ""))] = true
+	kinds.erase("")
 	check(kinds.size() == 5, "한 맵 안에서 땅마다 타일 그림이 다름 (연구소·마을·숲·철길·쓰러진 나무 길)")
+	check(_lv().nature != null and _lv().tiles.get_node_or_null("terrain_water") != null,
+		"바깥 세상은 나무·땅 경계를 따로 그린다 (NatureRenderer · 이중 격자)")
 	Debug.god_mode = true
 	_kill_enemies()
 	await step(2)
 
 
 func test_pickups() -> void:
-	var gun: ItemPickup = null
-	var memo: ItemPickup = null
-	for n in _props(ItemPickup):
-		if (n as ItemPickup).item_id == "rapid_gun":
-			gun = n
-		elif (n as ItemPickup).item_id == "lab_memo":
-			memo = n
-	check(gun != null and memo != null and _props(ItemPickup).size() == world.pickups.size(), "획득물이 세상 곳곳에 놓여 있음 (%d개)" % _props(ItemPickup).size())
-	_toasts.clear()
-	_p().teleport(gun.global_position)
+	# 맵에 놓아 둔 획득물은 상자: 열기 전에는 무엇이 들었는지 보이지 않고, E 로 열면 든 것이 들어온다
+	var gun_chest: Chest = null
+	var memo_chest: Chest = null
+	for n in _props(Chest):
+		if (n as Chest).contents.contains("bp_rapid_gun"):
+			gun_chest = n
+		elif (n as Chest).contents.contains("lab_memo"):
+			memo_chest = n
+	check(gun_chest != null and memo_chest != null and _props(Chest).size() == world.pickups.size(), "상자가 세상 곳곳에 놓여 있음 (%d개)" % _props(Chest).size())
+	check(_props(ItemPickup).is_empty(), "땅에 그냥 놓인 획득물은 없음 (전부 상자)")
+	_p().teleport(gun_chest.global_position + Vector2(0, 12))
 	await step(3)
-	check(Story.inventory.has("rapid_gun"), "닿으면 인벤토리에 들어감")
-	check(_toasts.has(DB.story.text_item_picked % DB.item("rapid_gun").display_name), "획득 알림 %s" % [_toasts])
-	_p().teleport(memo.global_position)
+	check(gun_chest._prompt.visible and gun_chest._prompt.text.contains("열기") and not gun_chest._prompt.text.contains("설계도"),
+		"가까이 가면 '열기' 표시 (든 것의 이름은 안 보임): %s" % gun_chest._prompt.text)
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await step(2)
+	check(gun_chest.is_opened() and Story.inventory.has("bp_rapid_gun") and Story.inventory.has("ammo_cell"), "E 로 열면 든 것이 인벤토리에 들어감")
+	var popups: Array[String] = []
+	for n in _lv().effects.get_children():
+		if n is FloatText:
+			popups.append((n as FloatText)._label.text)
+	check(popups.any(func(t: String) -> bool: return t.contains(DB.item("bp_rapid_gun").display_name)), "머리 위에 획득 알림 %s" % [popups])
+	memo_chest.open()
 	await step(3)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(Story.inventory.has("lab_memo") and main.inventory_panel.reading, "자료를 주우면 바로 펼쳐 보여줌")
+	check(Story.inventory.has("lab_memo") and main.inventory_panel.reading, "자료가 든 상자를 열면 바로 펼쳐 보여줌")
 	main.inventory_panel._close_document()
 	check(not main.inventory_panel.is_open and Story.has_flag("read:lab_memo") and not get_tree().paused, "닫으면 게임으로, 읽었다는 진행도 기록")
-	var total := world.pickups.size()
 	main.load_save(StorySave.latest())
-	Story.set_flag("pickup:world:%d" % world.pickups.find("rapid_gun"))
+	Story.set_flag("pickup:world:%d" % world.pickups.find(gun_chest.contents))
 	main.travel("world", 0)
 	_scripted()
 	await step(3)
-	check(_props(ItemPickup).size() < total, "한 번 주운 것은 다시 나오지 않음")
+	var reopened := 0
+	for n in _props(Chest):
+		if (n as Chest).is_opened():
+			reopened += 1
+	check(reopened >= 1, "한 번 연 상자는 열린 채로 남음 (다시 열 수 없음)")
 	_kill_enemies()
+	await step(2)
+
+
+## 적이 떨어뜨리는 수집품 · 지금 할 일(목표) 표시
+func test_loot_and_objective() -> void:
+	# 목표: 처음엔 연구소 밖으로, 화면 밖 목표는 가장자리 화살표가 가리킨다
+	var tracker := main.get_children().filter(func(n: Node) -> bool: return n is ObjectiveTracker)[0] as ObjectiveTracker
+	await get_tree().process_frame
+	check(tracker.current() != null and tracker.current().id == "leave_lab" and not tracker.current_text().is_empty(),
+		"바깥 세상에서 깨어나면 목표: %s" % tracker.current_text())
+	# 길을 건너뛰어 광산촌 입구로 바로 가도 목표가 앞으로 넘어간다 (연구소 밖 → 광산촌 → 쓰러진 나무 길)
+	_p().teleport(LevelMap.cell_center(world.landmark("village_gate")))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(tracker.current() != null and tracker.current().id == "trail", "길을 건너뛰어도 목표가 따라감 (%s)" % [tracker.current().id if tracker.current() else "없음"])
+	# 수집품: 바깥 세상에서 쓰러진 적이 떨어뜨리고, 가까이 가면 끌려와 들어온다
+	var horn_before := Story.inventory.count("charger_horn")
+	var drop := ItemPickup.new()
+	drop.item_id = "charger_horn"
+	drop.loot = true
+	drop.position = _p().position + Vector2(20, 0)
+	_lv().props.add_child(drop)
+	await step(30)
+	check(Story.inventory.count("charger_horn") == horn_before + 1, "떨어진 수집품은 가까이 가면 끌려와 들어옴")
+	var charger_data: EnemyData = DB.enemies["charger"]
+	check(charger_data.loot_item == "charger_horn" and charger_data.loot_chance > 0.0, "돌진형은 뿔을 떨어뜨림")
+	_p().teleport(LevelMap.cell_center(world.level_map().spawn_cell))
 	await step(2)
 
 

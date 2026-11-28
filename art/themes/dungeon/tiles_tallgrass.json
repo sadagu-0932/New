@@ -1,106 +1,159 @@
 {
   "tile_size": 16,
   "tiles": {
-    "floor": [
+    "floor_s0_0_0": [
       0,
       0
     ],
-    "floor_b": [
+    "floor_s0_1_0": [
       1,
       0
     ],
-    "floor_c": [
+    "floor_s0_2_0": [
       2,
       0
     ],
-    "floor_d": [
+    "floor_s0_3_0": [
       3,
       0
     ],
-    "floor_stump": [
+    "floor_s0_0_1": [
       4,
       0
     ],
-    "wall_top": [
+    "floor_s0_1_1": [
       5,
       0
     ],
-    "wall_top_n": [
+    "floor_s0_2_1": [
       6,
       0
     ],
-    "wall_top_s": [
+    "floor_s0_3_1": [
       7,
       0
     ],
-    "wall_top_ns": [
+    "floor_s0_0_2": [
       8,
       0
     ],
-    "wall_top_w": [
+    "floor_s0_1_2": [
       9,
       0
     ],
-    "wall_top_nw": [
+    "floor_s0_2_2": [
       10,
       0
     ],
-    "wall_top_sw": [
+    "floor_s0_3_2": [
       11,
       0
     ],
-    "wall_top_nsw": [
+    "floor_s0_0_3": [
       12,
       0
     ],
-    "wall_top_e": [
+    "floor_s0_1_3": [
       13,
       0
     ],
-    "wall_top_ne": [
+    "floor_s0_2_3": [
       14,
       0
     ],
-    "wall_top_se": [
+    "floor_s0_3_3": [
       15,
       0
     ],
-    "wall_top_nse": [
+    "floor_s1_0_0": [
       16,
       0
     ],
-    "wall_top_we": [
+    "floor_s1_1_0": [
       17,
       0
     ],
-    "wall_top_nwe": [
+    "floor_s1_2_0": [
       18,
       0
     ],
-    "wall_top_swe": [
+    "floor_s1_3_0": [
       19,
       0
     ],
-    "wall_top_nswe": [
+    "floor_s1_0_1": [
       20,
       0
     ],
-    "wall_top_alt1": [
+    "floor_s1_1_1": [
       21,
       0
     ],
-    "wall_top_alt2": [
+    "floor_s1_2_1": [
       22,
       0
     ],
-    "wall_face": [
+    "floor_s1_3_1": [
       23,
       0
     ],
-    "pit": [
+    "floor_s1_0_2": [
       24,
+      0
+    ],
+    "floor_s1_1_2": [
+      25,
+      0
+    ],
+    "floor_s1_2_2": [
+      26,
+      0
+    ],
+    "floor_s1_3_2": [
+      27,
+      0
+    ],
+    "floor_s1_0_3": [
+      28,
+      0
+    ],
+    "floor_s1_1_3": [
+      29,
+      0
+    ],
+    "floor_s1_2_3": [
+      30,
+      0
+    ],
+    "floor_s1_3_3": [
+      31,
+      0
+    ],
+    "floor": [
+      32,
+      0
+    ],
+    "wall_hidden": [
+      33,
+      0
+    ],
+    "wall_top": [
+      34,
+      0
+    ],
+    "pit": [
+      35,
       0
     ]
   },
-  "wall_over_floor": true
+  "floor_slices": [
+    2,
+    4
+  ],
+  "hidden_walls": true,
+  "wall_over_floor": true,
+  "art": "tree",
+  "floor_art": "tallgrass",
+  "decor": "grass",
+  "lush": true
 }

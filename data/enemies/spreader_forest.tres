@@ -22,3 +22,6 @@ first_shot_delay_ticks = 40
 telegraph_ticks = 20
 rotation_step_deg = 12.0
 muzzle_offset = 8.0
+loot_item = "spreader_crystal"
+loot_chance = 0.8
+loot_count = 2

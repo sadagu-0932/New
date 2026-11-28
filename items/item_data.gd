@@ -2,7 +2,10 @@ class_name ItemData
 extends Resource
 ## 아이템 정의. res://data/items/ 아래에 .tres 를 넣으면 자동으로 등록된다 (코드 수정 없음).
 
-enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT }
+## WEAPON 무기 · ARMOR 갑옷류 · CONSUMABLE 소모품 · MATERIAL 재료·수집품 · DOCUMENT 자료
+## PASSIVE 패시브(가지고만 있어도 늘 적용) · ARTIFACT 아티팩트(아티팩트 칸에 껴야 적용) · BLUEPRINT 설계도(재료로 장비를 만든다)
+## (저장 파일·data 가 번호로 기억하므로 순서를 바꾸지 말고 뒤에만 붙인다)
+enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT, PASSIVE, ARTIFACT, BLUEPRINT }
 
 @export var id: String = ""
 @export var display_name: String = ""
@@ -16,13 +19,16 @@ enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT }
 @export var armor_slot: String = "armor"
 ## 무기: 전투 수치
 @export var weapon: WeaponData
-## 무기·갑옷: 장착하고 있는 동안의 스탯 수정
+## 무기·갑옷·아티팩트: 장착하고 있는 동안의 스탯 수정 / 패시브: 가지고 있는 동안의 스탯 수정
 @export var stat_mods: Array[StatMod] = []
 ## 소모품: 썼을 때 효과
 @export var use_effects: Array[ItemEffect] = []
 ## 자료(문서): 읽을 내용
 @export_multiline var document_text: String = ""
+## 설계도: 만들어지는 아이템 id · 드는 재료 (아이템 id → 개수). 설계도는 써도 없어지지 않는다
+@export var craft_output: String = ""
+@export var craft_cost: Dictionary = {}
 
 
 func is_equipment() -> bool:
-	return category == Category.WEAPON or category == Category.ARMOR
+	return category == Category.WEAPON or category == Category.ARMOR or category == Category.ARTIFACT

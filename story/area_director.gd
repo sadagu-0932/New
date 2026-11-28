@@ -20,6 +20,11 @@ func configure(node: Node, index: int) -> void:
 		(node as AreaExit).data = _at(area.exits, index) as AreaExitData
 	elif node is Waystone:
 		(node as Waystone).data = _at(area.waystones, index) as WaystoneData
+	elif node is Chest:
+		# 연 기록은 예전 획득물과 같은 이름 (예전 저장에서 주운 자리는 열린 상자로)
+		var chest := node as Chest
+		chest.contents = String(_at(area.pickups, index, ""))
+		chest.opened_flag = "pickup:%s:%d" % [area.id, index]
 	elif node is ItemPickup:
 		var pickup := node as ItemPickup
 		pickup.item_id = String(_at(area.pickups, index, ""))
@@ -47,6 +52,8 @@ func _ready() -> void:
 var zone_id: String = "?"
 ## 전투 밖에서 재장전까지 남은 틱
 var reload_ticks: int = -1
+## 탄약 0 안내를 띄우고 있는지
+var _ammo_hint: bool = false
 
 
 func _physics_process(_delta: float) -> void:
@@ -54,6 +61,7 @@ func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
 	_tick_reload(player)
+	_tick_ammo_hint(player)
 	var zone := area.zone_at_pos(player.global_position)
 	var now := zone.id if zone != null else ""
 	if now == zone_id:
@@ -70,6 +78,15 @@ func _physics_process(_delta: float) -> void:
 	if not zone.enter_story_id.is_empty() and not Story.has_flag(seen_flag):
 		Events.story_triggered.emit(zone.enter_story_id)
 	Story.set_flag(seen_flag)
+
+
+## 탄약이 0 이면 아래에 탄약을 되찾는 방법을 띄운다 (탄약이 생기면 사라진다)
+func _tick_ammo_hint(player: Player) -> void:
+	var want := player.ammo.current == 0 and not player.is_dead() and not DB.story.text_ammo_empty.is_empty()
+	if want == _ammo_hint:
+		return
+	_ammo_hint = want
+	Events.hint_changed.emit(DB.story.text_ammo_empty if want else "")
 
 
 ## 전투 중이 아니면 일정 시간마다 탄창을 가득 채운다 (data/story.tres 의 auto_reload_seconds)

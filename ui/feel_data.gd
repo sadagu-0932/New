@@ -64,3 +64,33 @@ extends Resource
 ## 지연 체력바: 맞은 뒤 줄어든 만큼이 밝게 남아 있는 시간 (초) → 그다음 이 속도(막대 전체 비율/초)로 따라 줄어든다
 @export var boss_bar_trail_delay: float = 0.0
 @export var boss_bar_trail_speed: float = 0.0
+
+@export_group("글자 바탕")
+## 안내·자막·알림 글 뒤 어두운 네모 바탕 (배경이 복잡해도 글이 잘 읽히게): 색 · 1px 테두리 색 · 글자와의 여백(px)
+@export var text_box_color: Color = Color(0, 0, 0, 0)
+@export var text_box_border: Color = Color(0, 0, 0, 0)
+@export var text_box_padding: Vector2 = Vector2.ZERO
+
+@export_group("발밑 그림자")
+## 주인공·적·주민 발밑 그림자의 진하기 (0~1, 배경과 캐릭터를 떼어 보이게)
+@export var char_shadow_alpha: float = 0.0
+
+@export_group("회피 쿨타임 막대")
+## 발밑 막대 자리(플레이어 기준 px) · 크기 · 바탕 · 차오르는 색 · 다 찼을 때 반짝이는 색과 시간(초)
+@export var dodge_meter_offset: Vector2 = Vector2.ZERO
+@export var dodge_meter_size: Vector2 = Vector2.ZERO
+@export var dodge_meter_back: Color = Color(0, 0, 0, 0)
+@export var dodge_meter_fill: Color = Color(0, 0, 0, 0)
+@export var dodge_meter_flash: Color = Color(0, 0, 0, 0)
+@export var dodge_meter_flash_seconds: float = 0.0
+
+@export_group("근접 범위 고리")
+## 휘두르는 동안 판정 원 테두리 색 (알파 = 진하기)
+@export var melee_ring_color: Color = Color(0, 0, 0, 0)
+
+@export_group("머리 위 글")
+## 획득 알림 등이 떠 있는 시간(초) · 그동안 오르는 높이(px) · 플레이어 발에서 처음 뜨는 높이(px) · 여러 개일 때 쌓이는 간격(px)
+@export var float_text_seconds: float = 0.0
+@export var float_text_rise: float = 0.0
+@export var float_text_height: float = 0.0
+@export var float_text_stack: float = 0.0

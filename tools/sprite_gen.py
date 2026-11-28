@@ -21,7 +21,7 @@ THEME = "dungeon"  # 임시 판타지 던전 테마
 OUT = ROOT / "art" / "themes" / THEME
 
 # ---------------------------------------------------------------------------
-# 팔레트 (24색). 모든 스프라이트는 이 색만 쓴다. 투명은 None.
+# 팔레트 (31색). 모든 스프라이트는 이 색만 쓴다. 투명은 None.
 # ---------------------------------------------------------------------------
 PALETTE: list[tuple[str, str]] = [
     ("outline", "0e0b14"),
@@ -48,6 +48,14 @@ PALETTE: list[tuple[str, str]] = [
     ("sky", "4fa3d8"),
     ("cyan", "9fe3f0"),
     ("purple", "6b3fa0"),
+    # 바깥 세상 다듬기 (나무·풀밭·흙길의 명암 단계를 촘촘하게)
+    ("canopy_deep", "1b302d"),
+    ("moss", "33603f"),
+    ("leaf", "5c9a4a"),
+    ("lime", "b6dc72"),
+    ("sand", "e0c38e"),
+    ("dirt", "a47a4e"),
+    ("pink", "e78fae"),
 ]
 PAL_INDEX = {name: i for i, (name, _) in enumerate(PALETTE)}
 PAL_RGB = [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for _, h in PALETTE]
@@ -2070,33 +2078,34 @@ def build_story_tiles() -> None:
 
     def lab_floor(kind: int, seams: str = "nw") -> Canvas:
         """연구소 바닥: 큰 금속판. 판 사이 이음매만 옅게 (나사·잔무늬 없이 눈이 편하게).
+        바탕은 중간 밝기 회색 (어두운 옷의 주인공·적·글자가 바닥에 묻히지 않게, 벽은 이보다 어둡다).
         seams: 이음매가 있는 쪽 (n 위 · w 왼쪽) — 무늬마다 달라 판 크기가 들쭉날쭉해진다."""
         t = Canvas(16, 16)
-        t.fill(c("stone_dark"))
+        t.fill(c("stone"))
         # 판 이음매: 어두운 줄 + 그 안쪽에 아주 옅은 밝은 줄 (빛을 받는 모서리)
         if "n" in seams:
-            t.line(0, 0, 15, 0, c("shadow"))
+            t.line(0, 0, 15, 0, c("stone_dark"))
             for x in range(1, 16, 2):
-                t.set(x, 1, c("stone"))
+                t.set(x, 1, c("stone_light"))
         if "w" in seams:
-            t.line(0, 0, 0, 15, c("shadow"))
+            t.line(0, 0, 0, 15, c("stone_dark"))
         if kind == 1:  # 결이 난 판 (옅은 가로 결 두 줄)
             for x in range(3, 13, 3):
-                t.set(x, 6, c("stone"))
-                t.set(x + 1, 11, c("stone"))
+                t.set(x, 6, c("stone_light"))
+                t.set(x + 1, 11, c("stone_light"))
         elif kind == 2:  # 작은 배수구 (어두운 틈만, 낮은 대비)
             for y in (6, 8, 10):
-                t.line(5, y, 10, y, c("shadow"))
+                t.line(5, y, 10, y, c("stone_dark"))
         elif kind == 3:  # 푸른 유도선 (가늘게)
-            t.line(0, 8, 15, 8, c("navy"))
+            t.line(0, 8, 15, 8, c("blue"))
         elif kind == 4:  # 닳은 판 (밝게 닳은 자국)
             for x, y in ((5, 6), (6, 6), (7, 7), (10, 10), (11, 10)):
-                t.set(x, y, c("stone"))
+                t.set(x, y, c("stone_light"))
         elif kind == 5:  # 마른 물자국 (어두운 고리)
             for x, y in ((6, 5), (7, 5), (8, 5), (5, 6), (9, 6), (5, 7), (9, 7), (6, 8), (7, 8), (8, 8)):
-                t.set(x, y, c("shadow"))
+                t.set(x, y, c("stone_dark"))
         elif kind == 6:  # 끌린 자국 (비스듬한 옅은 줄)
-            t.line(3, 12, 11, 4, c("stone"))
+            t.line(3, 12, 11, 4, c("stone_light"))
         return t
 
     def lab_top() -> Canvas:
@@ -2165,7 +2174,7 @@ def build_story_tiles() -> None:
                  ("floor_d", lab_floor(0, "")), ("floor_e", lab_floor(0, "nw")), ("floor_f", lab_floor(0, "n")),
                  ("floor_p1", lab_floor(4, "nw")), ("floor_p2", lab_floor(5, "n")), ("floor_p3", lab_floor(6, "")),
                  ("floor_alt", lab_floor(1)), ("floor_alt2", lab_floor(2)),
-                 ("floor_alt3", lab_floor(3)), ("floor_shadow", _shadowed(lab_floor(0), "shadow"))]
+                 ("floor_alt3", lab_floor(3)), ("floor_shadow", _shadowed(lab_floor(0), "stone_dark"))]
     lab_tiles += _top_variants(lab_top, lab_top_deco)
     lab_tiles += [("wall_face", lab_face()), ("wall_face_alt1", lab_face(1)), ("wall_face_alt2", lab_face(2)),
                   ("wall_face_alt3", lab_face(3)), ("pit", tile_pit())]
@@ -3434,7 +3443,7 @@ def build_story_props() -> None:
         ("npc_afraid", npc_afraid, 8.0, True),
         ("rubble_a", [rub_a], 1.0, False),
         ("rubble_b", [rub_b], 1.0, False),
-    ])
+    ] + __import__("item_art").chest_frames())
 
 
 def build_item_icons() -> None:
@@ -3595,6 +3604,8 @@ def build_item_icons() -> None:
         ("scrap", scrap),
         ("paper", paper),
     ]
+    # 패시브·아티팩트·설계도·몬스터 수집품 (tools/item_art.py)
+    icons += __import__("item_art").extra_icons()
     save_sheet("items", 16, 16, [(name, [cv], 1.0, False) for name, cv in icons])
 
 
@@ -3632,6 +3643,9 @@ def main() -> None:
     build_basement_props()
     build_golem()
     build_icon()
+    # 바깥 세상 그림 (나무·바위 언덕·땅 장식·경계 타일). 위의 숲·바위·물 타일을 덮어쓴다
+    import world_art
+    world_art.build_all()
     verify_palette()
     print(f"스프라이트 생성 완료: {OUT.relative_to(ROOT)}")
 

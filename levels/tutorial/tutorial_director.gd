@@ -26,6 +26,8 @@ var _hint_callable: Callable
 var _command: String = ""
 ## 보스를 쓰러뜨린 구간 (통과 조건 줄을 더 보이지 않는다)
 var _done: Dictionary = {}
+## 탄약이 0 이라 탄약 안내를 덧붙이는 중
+var _ammo_hint: bool = false
 
 
 func _init(owner_level: Level, tutorial: TutorialData) -> void:
@@ -62,6 +64,7 @@ func _ready() -> void:
 		_done[section] = true
 		_command = "")
 	Events.clock_started.connect(_on_clock_started)
+	Events.ammo_changed.connect(_on_ammo_changed)
 	_check_all_gates()
 	_enter(1)
 
@@ -139,9 +142,21 @@ func _show_hint(sd: TutorialSectionData) -> void:
 	sig.connect(_hint_callable)
 
 
-## 하단 안내 = 명령 문구 + 통과 조건 줄 (지금 구간)
+## 탄약이 0 이 되면 탄약을 되찾는 방법을 덧붙인다 (탄약이 생기면 사라진다)
+func _on_ammo_changed(current: int, _maximum: int) -> void:
+	var sd := _section_data(section)
+	var want: bool = current == 0 and not data.ammo_empty_hint.is_empty() and sd != null and not sd.drain_ammo \
+		and not _done.get(section, false)
+	if want != _ammo_hint:
+		_ammo_hint = want
+		_refresh_hint()
+
+
+## 하단 안내 = (탄약 안내) + 명령 문구 + 통과 조건 줄 (지금 구간)
 func _refresh_hint() -> void:
 	var lines: Array[String] = []
+	if _ammo_hint:
+		lines.append(data.ammo_empty_hint)
 	if not _command.is_empty():
 		lines.append(_command)
 	var cond := pass_text(section)

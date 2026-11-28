@@ -15,6 +15,7 @@ func _ready() -> void:
 	_label.size = Vector2(196, 12)
 	_label.modulate.a = 0.0
 	add_child(_label)
+	TextBacking.attach(_label)
 	Events.toast.connect(show_text)
 
 

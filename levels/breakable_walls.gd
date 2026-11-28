@@ -8,6 +8,9 @@ extends Node
 ##  - 벤 자리는 그루터기가 남고, 지역에 다시 들어오면 나무는 다시 자라 있다
 ## 필요한 횟수·떨어지는 아이템은 지역 데이터
 
+## 칸이 바뀌었다 (나무를 벰·수풀을 벰) — 그림을 다시 그리게
+signal changed(cell: Vector2i)
+
 var level: Level
 var area: AreaData
 ## 칸 → 지금까지 맞은 횟수
@@ -16,6 +19,8 @@ var _hits: Dictionary = {}
 var _last_swing: Dictionary = {}
 ## 베인 수풀 칸 (다시 베지 않게)
 var _cut: Dictionary = {}
+## 나무를 베어 낸 자리 (그루터기를 그린다)
+var _stumps: Dictionary = {}
 
 
 func _init(owner_level: Level, area_data: AreaData) -> void:
@@ -61,6 +66,15 @@ func _physics_process(_delta: float) -> void:
 
 ## 쓰러지는 나무 연출 (화면 표시 전용): 베어 낸 나무 그림이 그루터기를 축으로 옆으로 넘어가며 사라진다
 func _spawn_falling_tree(cell: Vector2i, with_top: bool) -> void:
+	if level.nature != null and level.nature.has_plant_art(cell):
+		# 바깥 세상 나무 (한 그루 스프라이트): 플레이어 반대쪽으로 넘어간다
+		var dir := 1.0
+		if level.player != null and level.player.global_position.x > LevelMap.cell_center(cell).x:
+			dir = -1.0
+		level.nature.spawn_falling_tree(cell, dir)
+		if with_top:
+			level.nature.spawn_falling_tree(cell + Vector2i.UP, dir)
+		return
 	var tileset := area.tileset_at(cell)
 	var meta := DB.theme.load_json(tileset)
 	var tiles: Dictionary = meta.get("tiles", {})
@@ -114,6 +128,7 @@ func hit(cell: Vector2i) -> bool:
 func cut_grass(cell: Vector2i) -> void:
 	_cut[cell] = true
 	LevelBuilder.paint(level.tiles, level.map, cell, true)
+	changed.emit(cell)
 	# 풀잎이 흩날린다 (타격 이펙트를 풀빛으로 물들여 작게)
 	var fx := Effect.spawn(&"hit_enemy", LevelMap.cell_center(cell), 0.0, 0.6)
 	if fx != null:
@@ -121,9 +136,14 @@ func cut_grass(cell: Vector2i) -> void:
 	Audio.play("grass_cut")
 
 
-## 베인 수풀 칸인지 (테스트용)
+## 베인 수풀 칸인지
 func is_cut(cell: Vector2i) -> bool:
 	return _cut.has(cell)
+
+
+## 나무를 베어 낸 자리인지 (그루터기)
+func is_stump(cell: Vector2i) -> bool:
+	return _stumps.has(cell)
 
 
 func _break(cell: Vector2i) -> void:
@@ -139,6 +159,9 @@ func _break(cell: Vector2i) -> void:
 		m.rows[c.y] = row.substr(0, c.x) + "." + row.substr(c.x + 1)
 		_hits.erase(c)
 	# 그 칸은 그루터기, 둘레 칸은 가장자리 그림을 다시 고른다
+	if area.hits_to_break(cell) > 1:
+		for c in cells:
+			_stumps[c] = true
 	for c in cells:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
@@ -146,6 +169,8 @@ func _break(cell: Vector2i) -> void:
 				LevelBuilder.paint(level.tiles, m, n, n == cell)
 	if area.hits_to_break(cell) > 1:
 		_spawn_falling_tree(cell, cells.size() > 1)
+	for c in cells:
+		changed.emit(c)
 	Effect.spawn(&"enemy_death", LevelMap.cell_center(cell))
 	Events.wall_broken.emit(cell)
 	if not area.break_drop_item.is_empty():

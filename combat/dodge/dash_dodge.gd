@@ -25,6 +25,20 @@ func can_start() -> bool:
 	return not _active and _cooldown_left <= 0
 
 
+func ready_ratio() -> float:
+	if _active:
+		return 0.0
+	var total := _cooldown_ticks()
+	if total <= 0:
+		return 1.0
+	return clampf(1.0 - float(_cooldown_left) / float(total), 0.0, 1.0)
+
+
+## 이번 대기 시간 (틱, 배율 적용)
+func _cooldown_ticks() -> int:
+	return maxi(roundi(_data.cooldown_ticks * cooldown_scale), 0)
+
+
 func start(dir: Vector2) -> void:
 	_active = true
 	_elapsed = 0
@@ -37,7 +51,7 @@ func tick() -> Vector2:
 	_elapsed += 1
 	if _elapsed >= _data.duration_ticks:
 		_active = false
-		_cooldown_left = _data.cooldown_ticks
+		_cooldown_left = _cooldown_ticks()
 	return _direction * _data.speed
 
 
@@ -53,7 +67,7 @@ func total_distance() -> float:
 func cancel() -> void:
 	if _active:
 		_active = false
-		_cooldown_left = _data.cooldown_ticks
+		_cooldown_left = _cooldown_ticks()
 
 
 func elapsed_ticks() -> int:

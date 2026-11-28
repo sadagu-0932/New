@@ -1,7 +1,64 @@
-[gd_resource type="Resource" script_class="StoryData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="StoryData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://story/story_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/prologue.tres" id="prologue"]
+[ext_resource type="Script" path="res://story/objective_data.gd" id="objective"]
+
+[sub_resource type="Resource" id="obj_climb"]
+script = ExtResource("objective")
+id = "climb"
+text = "사다리를 올라 지하를 빠져나가기"
+requires_flag = "prologue_awake"
+done_flag = "prologue_done"
+target = "prop:ladder"
+
+[sub_resource type="Resource" id="obj_leave_lab"]
+script = ExtResource("objective")
+id = "leave_lab"
+text = "연구소 밖으로 나가기"
+requires_flag = "prologue_done"
+done_flag = ""
+target = "landmark:lab_gate"
+
+[sub_resource type="Resource" id="obj_village"]
+script = ExtResource("objective")
+id = "village"
+text = "철길을 따라 마석 광산촌으로"
+requires_flag = "prologue_done"
+done_flag = ""
+target = "landmark:village_gate"
+
+[sub_resource type="Resource" id="obj_trail"]
+script = ExtResource("objective")
+id = "trail"
+text = "골렘이 쓰러뜨린 나무 길을 따라가기"
+requires_flag = "prologue_done"
+done_flag = ""
+target = "landmark:lair_gate"
+
+[sub_resource type="Resource" id="obj_golem"]
+script = ExtResource("objective")
+id = "golem"
+text = "탄막 골렘 쓰러뜨리기"
+requires_flag = "prologue_done"
+done_flag = "golem_destroyed"
+target = "prop:golem"
+
+[sub_resource type="Resource" id="obj_record"]
+script = ExtResource("objective")
+id = "record"
+text = "골렘이 떨어뜨린 자료 줍기"
+requires_flag = "golem_destroyed"
+done_flag = "got:golem_record"
+target = "item:golem_record"
+
+[sub_resource type="Resource" id="obj_read"]
+script = ExtResource("objective")
+id = "read"
+text = "주운 자료 읽기 (Tab 인벤토리)"
+requires_flag = "got:golem_record"
+done_flag = "seen:read:golem_record"
+target = ""
 
 [resource]
 script = ExtResource("1")
@@ -46,6 +103,11 @@ after_prologue_area = "world"
 waystone_radius = 14.0
 pickup_radius = 10.0
 talk_radius = 22.0
+loot_magnet_px = 28.0
+loot_magnet_speed = 140.0
+text_open_chest = "%s 열기"
+text_gained = "+ %s"
+text_gained_many = "+ %s ×%d"
 talk_cooldown_ticks = 20
 text_waystone_activated = "웨이스톤 활성화 · %s 지도"
 text_item_picked = "획득: %s"
@@ -66,3 +128,12 @@ text_reloaded = "재장전"
 ending_document = "golem_record"
 ending_delay_seconds = 9.0
 ending_text = "TO BE CONTINUED"
+text_ammo_empty = "탄약 0 · 우클릭 근접으로 적을 치면 탄약 회복 (전투가 끝나면 재장전)"
+text_checkpoint = "구역 입구에서 다시"
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_leave_lab"), SubResource("obj_village"), SubResource("obj_trail"), SubResource("obj_golem"), SubResource("obj_record"), SubResource("obj_read")])
+objective_prefix = "▶ "
+objective_reach_px = 40.0
+objective_edge_margin = 10.0
+objective_marker_height = 22.0
+objective_marker_bob = 2.0
+objective_marker_period = 0.8

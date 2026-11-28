@@ -28,6 +28,7 @@ func _ready() -> void:
 		_sprite.sprite_frames = DB.theme.load_sheet("story_props")
 		_sprite.play(data.sprite if data != null and _sprite.sprite_frames.has_animation(data.sprite) else &"npc_a")
 	add_child(_sprite)
+	GroundShadow.attach(self, _sprite)
 	_prompt = UiText.make_label()
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.position = Vector2(-40, -28)
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_prompt.z_index = 50
 	_prompt.visible = false
 	add_child(_prompt)
+	TextBacking.attach(_prompt)
 	Events.dialogue_finished.connect(func() -> void: _cooldown = DB.story.talk_cooldown_ticks)
 
 

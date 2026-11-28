@@ -10,6 +10,9 @@ extends Resource
 @export_multiline var pre_start_hint: String = ""
 ## 구간 문이 열린 뒤 통과 조건 줄 대신 보여줄 글 (빈 문자열 = 조건 줄만 지움)
 @export var pass_done_text: String = ""
+## 탄약이 0 이 되면 안내 맨 위에 덧붙이는 글 (탄약을 되찾는 방법). 탄약이 생기면 사라진다. 빈 문자열 = 없음
+## (탄약을 비우고 시작하는 근접 구간에서는 그 구간 안내가 같은 말을 하므로 띄우지 않는다)
+@export var ammo_empty_hint: String = ""
 ## 타일 그림 (첫 번째가 기본). 스토리판 프롤로그는 연구소 지하라 tiles_lab
 @export var tilesets: Array[String] = ["tiles"]
 ## 표지판 글상자가 보이는 거리 (px)

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("mod")
+stat = "max_hp"
+op = 0
+value = 1.0
+
+[resource]
+script = ExtResource("item")
+id = "passive_vitality"
+display_name = "단련된 몸"
+description = "마석이 몸에 더 깊이 스며들었다."
+category = 5
+icon = &"passive_hp"
+order = 1
+stat_mods = Array[ExtResource("mod")]([SubResource("mod_1")])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""

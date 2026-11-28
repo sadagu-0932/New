@@ -93,6 +93,8 @@ signal area_exit_entered(exit: Resource)
 signal waystone_touched(waystone: Node2D)
 ## 아이템을 주움
 signal item_picked(item_id: String)
+## 아이템이 들어옴 (주움·상자·제작 등, 개수 포함) — 머리 위 알림 글용
+signal item_gained(item_id: String, count: int)
 ## 대사창 요청 (말하는 이, 대사 목록) / 대사가 끝남
 signal dialogue_requested(speaker: String, lines: Array)
 signal dialogue_finished()

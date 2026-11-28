@@ -56,3 +56,6 @@ cut_collapse_ticks = 80
 cut_fade_ticks = 60
 cut_text_ticks = 180
 cut_special_bullets = 24
+loot_item = "golem_core"
+loot_chance = 1.0
+loot_count = 3

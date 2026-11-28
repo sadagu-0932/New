@@ -19,3 +19,6 @@ windup_ticks = 40
 charge_speed = 160.0
 charge_ticks = 20
 recover_ticks = 60
+loot_item = "charger_horn"
+loot_chance = 0.35
+loot_count = 1

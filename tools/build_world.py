@@ -89,9 +89,10 @@ WAYSTONES = {
     "village": [dict(id="village", name="광산촌 탑")],
 }
 TRAIL_TOWER = dict(id="boss_gate", name="골렘 터 앞 탑")
+# 상자에 든 것 ('$' 마다 하나, 맵에서 읽는 순서). "아이템 id" 또는 "id*개수" 를 쉼표로 (열기 전에는 보이지 않는다)
 PICKUPS = {
-    "lab": ["rapid_gun", "lab_memo"],
-    "village": ["light_wrap", "mana_shard", "plated_coat"],
+    "lab": ["lab_memo,heal_vial", "bp_rapid_gun,ammo_cell"],
+    "village": ["bp_light_wrap,heal_vial", "passive_vitality", "bp_miner_cap,wood*3"],
 }
 SIGNS = {
     "lab": ["실험동 B · 격리 구역\n출입 금지"],

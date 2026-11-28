@@ -3,6 +3,9 @@ extends RefCounted
 ## 회피 동작 베이스. 플레이어는 이 인터페이스만 쓴다.
 ## 매 틱 순서: tick_cooldown() → (회피 중이면) tick() 로 이번 틱 속도를 받는다.
 
+## 대기 시간 배율 (장착·패시브 효과 dodge_cooldown, 플레이어가 넣는다)
+var cooldown_scale: float = 1.0
+
 
 ## 회피 중인지
 func is_active() -> bool:
@@ -17,6 +20,11 @@ func is_invulnerable() -> bool:
 ## 새 회피를 시작할 수 있는지 (쿨타임 포함)
 func can_start() -> bool:
 	return false
+
+
+## 다시 회피할 수 있기까지의 진행도 (0 = 방금 씀 · 1 = 준비됨, 화면 표시용)
+func ready_ratio() -> float:
+	return 1.0 if can_start() else 0.0
 
 
 ## 회피 시작. direction 은 길이 1

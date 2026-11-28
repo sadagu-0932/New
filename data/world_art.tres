@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WorldArtData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://levels/world_art_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = true
+chunk_cells = 16
+chunk_margin = 1
+overhang_z = 4
+tree_jitter = Vector2i(2, 1)
+crown_offset_y = -1
+shadow_color = Color(0.106, 0.188, 0.176, 0.45)
+tree_shadow_offset = Vector2(3, 0)
+decor_chance = {
+"grass": 0.38,
+"path": 0.14,
+"rock": 0.12,
+"trail": 0.3,
+"village": 0.08,
+"water": 0.04
+}
+flower_ratio = 0.11
+forest_edge_ratio = 0.3
+shore_chance = 0.3
+lush_scale = 5.0
+lush_threshold = 0.6
+terrain_order = Array[String](["terrain_lush", "terrain_water", "terrain_railbed", "terrain_village", "terrain_path", "terrain_trail", "terrain_rock"])
+clouds = true
+cloud_alpha = 0.16
+cloud_scale = 260.0
+cloud_wind = Vector2(5, 1.5)
+cloud_threshold = 0.56
+cloud_softness = 0.1
+cloud_color = Color(0.106, 0.118, 0.2, 1)
+cloud_z = 6

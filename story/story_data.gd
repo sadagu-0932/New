@@ -47,6 +47,14 @@ extends Resource
 @export var waystone_radius: float = 0.0
 @export var pickup_radius: float = 0.0
 @export var talk_radius: float = 0.0
+## 적이 떨어뜨린 수집품이 플레이어 쪽으로 끌려오기 시작하는 거리(px) · 끌려오는 속도(px/초)
+@export var loot_magnet_px: float = 0.0
+@export var loot_magnet_speed: float = 0.0
+## 상자 앞 표시 (%s = 상호작용 키 이름). 무엇이 들었는지는 보이지 않는다
+@export var text_open_chest: String = ""
+## 머리 위 획득 알림 (%s = 아이템 이름) · 개수가 2 이상일 때 (%s 이름, %d 개수)
+@export var text_gained: String = ""
+@export var text_gained_many: String = ""
 ## 대화가 끝난 뒤 이 틱 동안은 다시 말을 걸지 않는다 (대사를 넘긴 키 입력이 곧바로 다시 말을 걸지 않게)
 @export var talk_cooldown_ticks: int = 0
 ## %s = 지도 키 이름
@@ -78,3 +86,21 @@ extends Resource
 @export_multiline var ending_text: String = ""
 ## 이번 범위의 끝 글(AreaExitData.end_text)이 떠 있는 시간 (초). 그 뒤 타이틀로
 @export var end_seconds: float = 0.0
+
+
+@export_group("안내")
+## 바깥 세상에서 탄약이 0 일 때 아래에 띄우는 글 (탄약이 생기면 사라진다)
+@export var text_ammo_empty: String = ""
+## 프롤로그에서 쓰러지면 들어와 있던 구역 입구에서 다시 시작할 때 잠깐 뜨는 글
+@export var text_checkpoint: String = ""
+## 지금 할 일 (위에서부터 차례로). ObjectiveData
+@export var objectives: Array[ObjectiveData] = []
+## 목표 줄 앞에 붙는 말
+@export var objective_prefix: String = ""
+## 목표 자리에 이 거리(px) 안으로 오면 그 목표는 끝 (done_flag 가 없는 목표)
+@export var objective_reach_px: float = 0.0
+## 화면 가장자리 화살표가 가장자리에서 떨어진 거리 (px) · 목표가 화면 안에 있을 때 그 위에서 통통 튀는 표시의 높이·폭(px)·주기(초)
+@export var objective_edge_margin: float = 0.0
+@export var objective_marker_height: float = 0.0
+@export var objective_marker_bob: float = 0.0
+@export var objective_marker_period: float = 0.0

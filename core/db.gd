@@ -39,6 +39,7 @@ var inventory: InventoryConfig = preload("res://data/inventory.tres")
 var save: SaveConfig = preload("res://data/save.tres")
 var story: StoryData = preload("res://data/story.tres")
 var theme: ThemeData = preload("res://data/theme.tres")
+var world_art: WorldArtData = preload("res://data/world_art.tres")
 
 
 ## 아이템 id → ItemData. res://data/items/ 아래의 .tres 를 전부 읽는다 (아이템 추가 = 파일 추가)

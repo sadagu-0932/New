@@ -29,6 +29,8 @@ var _move_speed: float = 0.0
 var _hurt_invuln_ticks: int = 0
 var _ranged_mult: float = 1.0
 var _melee_mult: float = 1.0
+## 근접이 적에게 맞을 때 돌아오는 탄약 (무기 수치 + 패시브·장착 효과)
+var _melee_ammo: int = 0
 ## 조준 방향 (길이 1)
 var aim_dir: Vector2 = Vector2.RIGHT
 var camera: Camera2D
@@ -102,7 +104,10 @@ func _ready() -> void:
 func apply_loadout() -> void:
 	weapon = Loadout.weapon()
 	gun = Gun.new(weapon.gun)
-	ammo.set_maximum(weapon.gun.magazine_size)
+	ammo.set_maximum(roundi(Loadout.stat("magazine", weapon.gun.magazine_size)))
+	_melee_ammo = roundi(Loadout.stat("melee_ammo", weapon.melee.ammo_on_hit))
+	if dodge != null:
+		dodge.cooldown_scale = Loadout.stat("dodge_cooldown", 1.0)
 	health.set_maximum(roundi(Loadout.stat("max_hp", data.max_hp)))
 	_move_speed = Loadout.stat("move_speed", data.move_speed)
 	_hurt_invuln_ticks = roundi(Loadout.stat("hurt_invuln_ticks", data.hurt_invuln_ticks))
@@ -139,6 +144,7 @@ func _build_children() -> void:
 	_sprite.offset = SpriteSheet.foot_offset(_sprite.sprite_frames)
 	_sprite.play(&"idle")
 	add_child(_sprite)
+	GroundShadow.attach(self, _sprite)
 
 	_gun = AnimatedSprite2D.new()
 	_gun.sprite_frames = DB.theme.load_sheet("gun")
@@ -175,6 +181,7 @@ func _build_children() -> void:
 	melee.parried.connect(_on_parried)
 	melee.reparried.connect(_on_reparried)
 	add_child(melee)
+	add_child(DodgeMeter.new(self))
 
 	_aura = AnimatedSprite2D.new()
 	_aura.sprite_frames = DB.theme.load_sheet("effects")
@@ -227,7 +234,7 @@ func _physics_process(_delta: float) -> void:
 		skill2.tick()
 	var hits := melee.tick()
 	if hits > 0:
-		ammo.add(hits * weapon.melee.ammo_on_hit)
+		ammo.add(hits * _melee_ammo)
 		Events.melee_hit.emit(hits)
 	move_and_slide()
 	_update_visual(input)

@@ -22,3 +22,6 @@ telegraph_ticks = 20
 keep_min = 60.0
 keep_max = 110.0
 muzzle_offset = 8.0
+loot_item = "shooter_core"
+loot_chance = 0.6
+loot_count = 1

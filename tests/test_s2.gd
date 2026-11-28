@@ -169,9 +169,10 @@ func test_manual_save_and_load() -> void:
 
 
 func test_respawn_at_last_save() -> void:
+	# 프롤로그(연구소 지하)에서는 처음으로 돌아가지 않고 들어와 있던 구역 입구에서 다시 (체크포인트)
 	var p := _player()
-	var saved_pos := p.global_position
-	p.teleport(saved_pos + Vector2(30, 0))
+	var section: int = main.run.level.director.section
+	p.teleport(p.global_position + Vector2(30, 0))
 	await step(2)
 	p.health.current = 1
 	Projectile.spawn(main.run.level.projectiles, Team.ENEMY, p.global_position + Vector2(12, 0), Vector2.LEFT, DB.test_turret.projectile)
@@ -182,8 +183,13 @@ func test_respawn_at_last_save() -> void:
 	_use_scripted_input()
 	await step(4)
 	p = _player()
-	check(main.run.get_instance_id() != old_id and p.global_position.distance_to(saved_pos) < 2.0, "죽으면 마지막 저장 지점에서 부활")
-	check(not p.is_dead() and p.ammo.current == 5, "부활: 저장한 상태로")
+	var entrance := LevelMap.cell_center(main.run.level.map.section_cells[section])
+	check(main.run.get_instance_id() != old_id and section >= 2 and p.global_position.distance_to(entrance) < 2.0,
+		"프롤로그에서 죽으면 들어와 있던 %d구역 입구에서 다시 (체크포인트)" % section)
+	var drains: bool = DB.story.prologue.sections[section - 1].drain_ammo
+	check(not p.is_dead() and p.health.current == p.health.maximum and (p.ammo.current == 0) == drains,
+		"체크포인트: 체력 가득, 탄약은 그 구역 규칙대로 (%d)" % p.ammo.current)
+	check(main.run.level.director.section == section, "체크포인트: 그 구역 안내가 다시 나옴")
 
 
 func test_menus() -> void:

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("mod")
+stat = "max_hp"
+op = 0
+value = 2.0
+
+[sub_resource type="Resource" id="mod_2"]
+script = ExtResource("mod")
+stat = "move_speed"
+op = 1
+value = 0.9
+
+[resource]
+script = ExtResource("item")
+id = "art_mana_heart"
+display_name = "마석 심장"
+description = "뛰는 마석. 더 버티지만 몸이 무겁다."
+category = 6
+icon = &"art_heart"
+order = 1
+stat_mods = Array[ExtResource("mod")]([SubResource("mod_1"), SubResource("mod_2")])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""

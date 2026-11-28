@@ -34,6 +34,7 @@ func _ready() -> void:
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.modulate.a = 0.0
 	add_child(_label)
+	TextBacking.attach(_label)
 	Events.hint_changed.connect(_on_hint_changed)
 
 
@@ -52,7 +53,10 @@ func current_text() -> String:
 func _process(delta: float) -> void:
 	_label.modulate.a = move_toward(_label.modulate.a, _target_alpha, FADE_SPEED * delta)
 	var lines := _label.get_visible_line_count() if _label.modulate.a > 0.0 else 0
-	top_y = _label.get_global_rect().end.y - lines * _label.get_line_height()
+	var spacing := float(_label.get_theme_constant(&"line_spacing"))
+	top_y = _label.get_global_rect().end.y - lines * _label.get_line_height() - maxi(lines - 1, 0) * spacing
+	if lines > 0:
+		top_y -= DB.feel.text_box_padding.y     # 글자 바탕 위 여백까지
 
 
 func _exit_tree() -> void:

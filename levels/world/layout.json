@@ -158,106 +158,106 @@
   ],
   "field_pickups": [
     {
-      "item": "miner_cap"
+      "item": "passive_swift,heal_vial"
     },
     {
-      "item": "work_pants"
+      "item": "passive_bandolier,ammo_cell"
     },
     {
-      "item": "sight_band"
+      "item": "passive_whack,heal_vial"
     },
     {
-      "item": "padded_pants"
+      "item": "passive_reflex,ammo_cell"
     },
     {
-      "item": "scrap"
+      "item": "art_mana_heart"
     },
     {
-      "item": "heavy_gun"
+      "item": "art_resonance,ammo_cell"
     },
     {
-      "item": "mana_shard"
+      "item": "art_wind_feather,heal_vial"
     },
     {
-      "item": "heal_vial"
+      "item": "art_lab_tag,ammo_cell"
     },
     {
-      "item": "ammo_cell"
+      "item": "bp_heavy_gun,scrap*2"
     },
     {
-      "item": "scrap"
+      "item": "bp_plated_coat,scrap*2"
     },
     {
-      "item": "mana_shard"
+      "item": "bp_sight_band,mana_shard"
     },
     {
-      "item": "heal_vial"
+      "item": "bp_work_pants,wood*2"
     },
     {
-      "item": "ammo_cell"
+      "item": "bp_padded_pants,scrap"
     },
     {
-      "item": "scrap"
+      "item": "bp_hard_core,heal_vial"
     },
     {
-      "item": "mana_shard"
+      "item": "heal_vial*2"
     },
     {
-      "item": "heal_vial"
+      "item": "ammo_cell*2"
     },
     {
-      "item": "ammo_cell"
+      "item": "scrap*3,mana_shard"
     },
     {
-      "item": "scrap"
+      "item": "heal_vial,ammo_cell"
     },
     {
-      "item": "mana_shard"
+      "item": "mana_shard*2,heal_vial"
     },
     {
-      "item": "heal_vial"
+      "item": "scrap*2,wood*2"
     },
     {
-      "item": "ammo_cell"
+      "item": "heal_vial*2"
     },
     {
-      "item": "scrap"
+      "item": "ammo_cell*2"
     },
     {
-      "item": "mana_shard"
+      "item": "scrap*3,mana_shard"
     },
     {
-      "item": "heal_vial"
+      "item": "heal_vial,ammo_cell"
     },
     {
-      "item": "ammo_cell"
+      "item": "mana_shard*2,heal_vial"
     },
     {
-      "item": "scrap"
+      "item": "scrap*2,wood*2"
     },
     {
-      "item": "mana_shard"
+      "item": "heal_vial*2"
     },
     {
-      "item": "heal_vial"
+      "item": "ammo_cell*2"
     },
     {
-      "item": "ammo_cell"
+      "item": "scrap*3,mana_shard"
     },
     {
-      "item": "scrap"
+      "item": "heal_vial,ammo_cell"
     },
     {
-      "item": "mana_shard"
+      "item": "mana_shard*2,heal_vial"
     },
     {
-      "item": "heal_vial"
+      "item": "scrap*2,wood*2"
     },
     {
-      "item": "ammo_cell"
+      "item": "heal_vial*2"
     },
     {
-      "item": "scrap"
+      "item": "ammo_cell*2"
     }
   ],
   "_볼거리": "작은 지역마다 볼거리가 하나씩 놓인다 (적 야영지·폐허·숨겨 둔 물건).",

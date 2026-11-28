@@ -11,6 +11,10 @@ extends Resource
 @export var armor_slot_names: Dictionary = {}
 ## 빈 갑옷류 칸에 흐리게 놓을 그림 (칸 id → items 시트의 애니메이션 이름)
 @export var armor_slot_icons: Dictionary = {}
+## 아티팩트 칸 id 들 (이 순서로 놓인다. 저장 파일에는 갑옷류 칸과 같은 자리에 들어간다)
+@export var artifact_slots: Array[String] = []
+## 빈 아티팩트 칸에 흐리게 놓을 그림 (items 시트의 애니메이션 이름)
+@export var artifact_slot_icon: String = ""
 ## 처음부터 보유한 스킬 id
 @export var start_skills: Array[String] = []
 ## 처음에 Q 에 지정된 스킬 ("" = game_config 의 default_skill_id)
@@ -31,3 +35,13 @@ extends Resource
 @export var text_equipped: String = ""
 @export var text_used: String = ""
 @export var text_cannot_use: String = ""
+## 아티팩트 칸이 다 찼을 때
+@export var text_artifact_full: String = ""
+## 설계도: 만들었을 때 (%s = 만든 것) · 재료가 모자랄 때 · 설명에 붙는 재료 줄 (%s 이름, %d 가진 수, %d 필요 수)
+@export var text_crafted: String = ""
+@export var text_cannot_craft: String = ""
+@export var text_craft_line: String = ""
+## 설계도·패시브·아티팩트 설명에 덧붙는 안내
+@export var text_blueprint_hint: String = ""
+@export var text_passive_hint: String = ""
+@export var text_artifact_hint: String = ""

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("mod")
+stat = "ranged_damage"
+op = 1
+value = 1.25
+
+[resource]
+script = ExtResource("item")
+id = "art_resonance"
+display_name = "공명석"
+description = "총에 공명해 탄이 더 세게 박힌다."
+category = 6
+icon = &"art_resonance"
+order = 2
+stat_mods = Array[ExtResource("mod")]([SubResource("mod_1")])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""

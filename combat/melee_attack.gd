@@ -44,6 +44,8 @@ func _ready() -> void:
 	_query.collide_with_areas = true
 	_query.collide_with_bodies = false
 	_query.collision_mask = Layers.ENEMY_HURTBOX
+	# 판정 범위를 보여 주는 도트 고리 (휘두르는 동안만)
+	add_child(MeleeRing.new(self))
 
 
 ## 무기 교체: 근접·패링 수치를 바꾼다 (휘두르는 중이면 끊는다)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "bp_work_pants"
+display_name = "설계도: 질긴 작업 바지"
+description = "재료를 모으면 이 도면대로 만들 수 있다."
+category = 7
+icon = &"bp_pants"
+order = 7
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""
+craft_output = "work_pants"
+craft_cost = {"wood": 3, "charger_horn": 1}
