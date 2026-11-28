@@ -1,7 +1,8 @@
 class_name AreaData
 extends Resource
 ## 지역 하나 (맵 하나). res://data/areas/ 아래에 .tres 를 넣으면 자동으로 등록된다.
-## 스토리판의 바깥 세상은 맵 한 장(world)에 전부 이어져 있다. 화면이 바뀌는 것은 프롤로그(튜토리얼 맵) ↔ 세상 사이뿐.
+## 스토리판의 바깥 세상은 맵 한 장(world)에 전부 이어져 있다. 화면이 바뀌는 것은 프롤로그(튜토리얼 맵) → 연구소 안, 그리고
+## 건물에 들어가고 나올 때뿐 (건물 안 = interior 지역: 동물의 숲처럼 바깥과 따로 떨어진 공간).
 ## 세상 맵에는 같은 크기의 글자 맵이 두 장 더 딸려 있다:
 ##   ground_file   칸마다 땅 종류 (숲·연구소·마을 흙·철길·쓰러진 나무 길) → 타일 그림·지도 색·나무 베기 여부
 ##   regions_file  칸마다 지역 글자 → zones (구불구불한 모양의 지역들)
@@ -35,6 +36,15 @@ extends Resource
 @export var break_ammo: int = 0
 ## 지도 화면이 있는 지역인지 (프롤로그는 없다)
 @export var on_map: bool = true
+## 건물 안 (동물의 숲처럼 바깥과 따로 떨어진 공간): 둘레는 검은 빈 곳, 구름 그림자 없음
+@export var interior: bool = false
+## 건물 안이면 바깥 지역 id 와 그 건물 문 앞 칸 (지도 화면은 바깥 지도를 보이고 이 자리를 지금 위치로 찍는다)
+@export var outside_area: String = ""
+@export var outside_cell: Vector2i = Vector2i(-1, -1)
+## 처음 들어올 때 흘러가는 글 (data/story.tres 의 lines 키, "" = 없음)
+@export var enter_story_id: String = ""
+## 건물 문 (맵 글자 'd', 읽는 순서대로): 문 앞에서 위로 밀거나 E → 그 건물 안 지역으로
+@export var doors: Array[AreaExitData] = []
 ## 이 맵 안의 지역들 (연구소·광산촌·쓰러진 숲 … 구불구불한 모양)
 @export var zones: Array[ZoneData] = []
 ## 보스방: 이 네모 안에서는 보스를 쓰러뜨리기(boss_cleared_flag) 전까지 저장·순간이동 불가

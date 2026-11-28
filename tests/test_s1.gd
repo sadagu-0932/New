@@ -354,14 +354,13 @@ func test_main_flow() -> void:
 	check(main._fade.color.a > 0.5, "바깥 세상은 어두운 데서 시작해")
 	await step(roundi(DB.story.ladder_fade_in_seconds * 60.0) + 10)
 	check(main._fade.color.a <= 0.0, "…서서히 밝아짐")
-	check(main.run != null and main.run.level.area != null and main.run.level.area.id == "world" and main.run.level.tutorial == null
-		and main.run.level.area.zone_at_pos(main.run.level.player.global_position).id == "lab",
-		"사다리 → 바깥 세상의 연구소")
+	check(main.run != null and main.run.level.area != null and main.run.level.area.id == "lab" and main.run.level.area.interior
+		and main.run.level.tutorial == null, "사다리 → 연구소 안 (바깥 세상과 따로 떨어진 건물 안)")
 	var hatch_near := false
 	for n in main.run.level.props.get_children():
 		if n is Ladder and n.global_position.distance_to(main.run.level.player.global_position) <= 24.0:
 			hatch_near = true
-	check(hatch_near, "바깥 세상에서는 올라온 승강구 바로 옆에서 시작")
+	check(hatch_near, "올라온 승강구 바로 옆에서 시작")
 	main.queue_free()
 	PlayerInput.source = ScriptedInputSource.new()
 	await step(2)

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://story/furniture_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kinds = {
+"a": {"sprite": "counter", "block": Rect2(0, 5, 32, 9)},
+"b": {"sprite": "bed", "block": Rect2(1, -2, 14, 18)},
+"f": {"sprite": "shelf", "block": Rect2(0, 0, 16, 9)},
+"h": {"sprite": "chair", "block": Rect2(0, 0, 0, 0)},
+"j": {"sprite": "cart", "block": Rect2(1, 8, 14, 7)},
+"m": {"sprite": "rack", "block": Rect2(0, 0, 0, 0)},
+"o": {"sprite": "stove", "block": Rect2(1, 2, 14, 10)},
+"q": {"sprite": "crate", "block": Rect2(3, 5, 10, 10)},
+"t": {"sprite": "table", "block": Rect2(1, 4, 30, 8)},
+"u": {"sprite": "barrel", "block": Rect2(3, 6, 10, 9)},
+"v": {"sprite": "wardrobe", "block": Rect2(1, 2, 14, 10)},
+"w": {"sprite": "rug", "block": Rect2(0, 0, 0, 0)},
+"z": {"sprite": "plant", "block": Rect2(4, 9, 7, 6)}
+}

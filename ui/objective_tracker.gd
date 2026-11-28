@@ -6,6 +6,7 @@ extends CanvasLayer
 ## 목표 목록·글은 data/story.tres 의 objectives (ObjectiveData). 목록 순서대로 진행하고, 뒤쪽 목표가 이미 끝났으면
 ## 앞쪽도 끝난 것으로 본다 (나무를 베며 길을 건너뛰어도 목표가 뒤처지지 않게).
 ## 끝 조건이 깃발이 아닌 목표는 그 자리에 닿으면 끝 ("obj:<id>" 깃발을 남겨 저장된다).
+## 건물 안(바깥과 따로 떨어진 공간)에서 목표가 바깥에 있으면 그 건물에서 나가는 곳(지역의 "exit" 지점)을 가리킨다.
 
 const COLOR := Color(0.97, 0.78, 0.35)
 const MARGIN := Vector2(4, 15)
@@ -117,6 +118,9 @@ func _process(delta: float) -> void:
 				Story.set_flag("obj:%s" % o.id)
 	_current = pick(list) if level != null else null
 	_target = target_position(level, _current.target) if _current != null else null
+	# 건물 안인데 목표가 바깥에 있으면 나가는 곳을 가리킨다 (안과 밖은 따로 떨어진 공간)
+	if _current != null and _target == null and not _current.target.is_empty() and level.area != null and level.area.interior:
+		_target = target_position(level, "landmark:exit")
 	var text := ""
 	if _current != null:
 		text = DB.story.objective_prefix + UiText.for_device(_current.text)

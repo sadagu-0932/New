@@ -34,6 +34,8 @@ var _fade_target: float = 1.0
 var _on_faded: Callable = Callable()
 ## 순간이동 연출 중 (두 번 겹치지 않게)
 var _teleporting: bool = false
+## 건물 문으로 넘어가는 중 (두 번 겹치지 않게)
+var _changing_area: bool = false
 ## 머리 위 획득 알림이 한꺼번에 여러 개일 때 쌓는 칸 수 · 마지막 알림 시각 (ms)
 var _popup_stack: int = 0
 var _popup_msec: int = -100000
@@ -42,6 +44,8 @@ var _checkpoint_section: int = 0
 
 
 func _ready() -> void:
+	# 맵 밖(건물 안 방 둘레 등)은 아주 어두운 색 (화면 표시 전용)
+	RenderingServer.set_default_clear_color(Color(0.055, 0.043, 0.078))
 	add_child(Hud.new())
 	add_child(ObjectiveTracker.new())
 	add_child(HintDisplay.new())
@@ -115,12 +119,35 @@ func _selfcheck() -> void:
 	Events.prologue_finished.emit()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var world := DB.area(DB.story.after_prologue_area)
-	if world == null or _player() == null or run.level.area != world:
-		problems.append("바깥 세상을 띄우지 못함")
-	else:
-		if run.level.props.get_child_count() < world.level_map().props.size():
-			problems.append("소품이 모자람")
+	var woke := DB.area(DB.story.after_prologue_area)
+	if woke == null or _player() == null or run.level.area != woke:
+		problems.append("깨어나는 지역(%s)을 띄우지 못함" % DB.story.after_prologue_area)
+	# 지역마다 한 번씩 띄워 본다 (건물 안 지역 포함, 바깥 세상은 마지막)
+	var ids: Array = DB.areas.keys()
+	ids.sort()
+	ids.erase("world")
+	ids.append("world")
+	for area_id: String in ids:
+		var a := DB.area(area_id)
+		if a == null or a.map_file.is_empty():
+			continue
+		for door in a.doors:
+			if DB.area(door.target_area) == null:
+				problems.append("문이 가리키는 지역이 없음: %s → %s" % [area_id, door.target_area])
+		for exit in a.exits:
+			var to := DB.area(exit.target_area)
+			if not exit.target_area.is_empty() and (to == null or (exit.target_cell.x >= 0 and not to.level_map().is_floor(exit.target_cell))):
+				problems.append("나가는 곳이 막힘: %s → %s" % [area_id, exit.target_area])
+		Story.area = area_id
+		_start_run()
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		if _player() == null or run.level.area != a:
+			problems.append("지역을 띄우지 못함: %s" % area_id)
+		elif run.level.props.get_child_count() < a.level_map().props.size():
+			problems.append("소품이 모자람: %s" % area_id)
+	var world := DB.area("world")
+	if world != null and _player() != null and run.level.area == world:
 		# 이름 붙은 지점마다 한 번씩 서 본다 (타일 그림·지역 판정)
 		for mark: String in ["lab_gate", "village_gate", "lair_gate"]:
 			var cell := world.landmark(mark)
@@ -169,6 +196,7 @@ func _player() -> Player:
 
 func _free_run() -> void:
 	_teleporting = false
+	_changing_area = false
 	if run != null:
 		# 일시정지 메뉴에서 나갈 때 메뉴도 닫히게
 		run.set_paused(false)
@@ -370,8 +398,33 @@ func _on_area_exit(exit: Resource) -> void:
 	if data.target_area.is_empty():
 		_show_ending(data.end_text)
 	else:
-		# 물리 처리 도중에 레벨을 갈아치우지 않도록 틱이 끝난 뒤에 넘어간다
-		travel.call_deferred(data.target_area, data.target_spawn)
+		enter_area(data)
+
+
+## 건물 문·출입구로 다른 지역에 들어간다 (동물의 숲처럼): 화면이 어두워졌다가 그 지역에서 밝아진다.
+## 도착은 target_cell(있으면) 또는 target_spawn. 체력·탄약은 그대로 들고 간다
+func enter_area(data: AreaExitData) -> void:
+	if _changing_area or DB.area(data.target_area) == null:
+		return
+	_changing_area = true
+	var p := _player()
+	if p != null:
+		p.set_cutscene_lock(true)
+	Audio.play("door")
+	fade_out(DB.story.door_fade_out_seconds, func() -> void:
+		var state := _carry_state()
+		if data.target_cell.x >= 0:
+			var at := LevelMap.cell_center(data.target_cell)
+			state["pos"] = [at.x, at.y]
+		else:
+			state["spawn"] = data.target_spawn
+		Story.area = data.target_area
+		_start_run(state)
+		_changing_area = false
+		fade_in(DB.story.door_fade_in_seconds)
+		var a := DB.area(data.target_area)
+		if a != null and _player() != null:
+			Events.toast.emit(a.place_name(_player().global_position)))
 
 
 ## 웨이스톤 활성화: 지도에 주변이 밝혀지고, 회복 + 자동저장
@@ -442,14 +495,14 @@ func _on_prologue_awakened() -> void:
 				(node as Ladder).usable = true
 
 
-## 사다리를 오름: 화면이 어두워진 뒤 바깥 세상 연구소(승강구 자리)에서 밝아진다
+## 사다리를 오름: 화면이 어두워진 뒤 연구소 안(건물 안 지역, 승강구 자리)에서 밝아진다
 func _on_ladder_climbed() -> void:
 	fade_out(DB.story.ladder_fade_out_seconds, func() -> void:
 		Events.prologue_finished.emit()
 		fade_in(DB.story.ladder_fade_in_seconds))
 
 
-## 프롤로그 끝 → 바깥 세상의 연구소에서 시작. 스킬 칸이 하나 더 열린다
+## 프롤로그 끝 → 연구소 안(after_prologue_area)에서 깨어난다. 스킬 칸이 하나 더 열린다
 func _on_prologue_finished() -> void:
 	Story.set_flag("prologue_done")
 	_checkpoint_section = 0

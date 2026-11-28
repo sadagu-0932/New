@@ -14,8 +14,8 @@ const SLOTS := [
 	"teleport_out", "teleport_in",
 	# 수풀 베기
 	"grass_cut",
-	# 상자 열기
-	"chest_open",
+	# 상자 열기 · 건물 문
+	"chest_open", "door",
 	# 숨은 테크 (글자 안내가 아니라 발견했을 때의 손맛)
 	"execute", "reparry", "dash_slash", "combo",
 ]

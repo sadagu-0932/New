@@ -232,10 +232,17 @@
     "wall_face_upper_door": [
       57,
       0
+    ],
+    "wall_hidden": [
+      58,
+      0
     ]
   },
   "edge_floor": true,
   "dual": "terrain_village",
   "base_floor": true,
-  "decor": "village"
+  "decor": "village",
+  "art": "house",
+  "hidden_walls": true,
+  "wall_over_floor": true
 }

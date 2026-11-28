@@ -187,9 +187,12 @@ func _ready() -> void:
 	_root.visible = false
 
 
-## 지금 지역 (지도가 있는 지역이 아니면 null)
+## 지금 지역 (지도가 있는 지역이 아니면 null). 건물 안이면 그 건물이 있는 바깥 지역
 static func world() -> AreaData:
 	var a := DB.area(Story.area)
+	# 건물 안이면 바깥 세상 지도 (안과 밖은 따로 떨어진 공간이지만 지도는 바깥 것 하나)
+	if a != null and not a.outside_area.is_empty():
+		a = DB.area(a.outside_area)
 	return a if a != null and a.on_map else null
 
 
@@ -441,6 +444,10 @@ func _here() -> Variant:
 	var p := _player()
 	if world() == null or p == null:
 		return null
+	var here := DB.area(Story.area)
+	if here != null and here != world() and here.outside_cell.x >= 0:
+		# 건물 안: 그 건물 문 앞 자리
+		return world_pos(Vector2(here.outside_cell) + Vector2(0.5, 0.5))
 	return world_pos(p.global_position / LevelMap.TILE_SIZE)
 
 

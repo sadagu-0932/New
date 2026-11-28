@@ -47,6 +47,17 @@ extends Resource
 @export var waystone_radius: float = 0.0
 @export var pickup_radius: float = 0.0
 @export var talk_radius: float = 0.0
+## 건물 문: 문 앞으로 보는 거리(px) · 위로 이만큼(틱) 밀면 들어간다 · 앞에 뜨는 글 (%s = 상호작용 키)
+@export var door_reach_px: float = 0.0
+@export var door_push_ticks: int = 0
+@export var text_enter_door: String = ""
+## 건물에 들어가고 나올 때 화면이 어두워지는 시간 · 다시 밝아지는 시간 (초)
+@export var door_fade_out_seconds: float = 0.0
+@export var door_fade_in_seconds: float = 0.0
+## 건물 안 출입구로 들어오는 바깥 빛 (더하기 합성): 색 · 출입구에서 방 안쪽으로 닿는 길이(px) · 끝에서 옆으로 퍼지는 폭(px)
+@export var exit_light_color: Color = Color(0, 0, 0, 0)
+@export var exit_light_length_px: float = 0.0
+@export var exit_light_spread_px: float = 0.0
 ## 적이 떨어뜨린 수집품이 플레이어 쪽으로 끌려오기 시작하는 거리(px) · 끌려오는 속도(px/초)
 @export var loot_magnet_px: float = 0.0
 @export var loot_magnet_speed: float = 0.0

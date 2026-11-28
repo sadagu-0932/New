@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## 타일셋(이름.json 의 tiles)에 아래 이름이 있으면 골라 쓰고, 없으면 기본 타일로 돌아간다:
 ##   바닥   floor · floor_alt · floor_alt2 · floor_alt3 (칸 좌표로 섞음) · floor_shadow (벽 바로 아래 칸)
-##          floor_stump (베어 낸 나무 자리)
+##          floor_stump (베어 낸 나무 자리) · floor_exit (건물 안 출입구 칸 E — 문 앞 깔개)
 ##   벽 윗면 wall_top + 열린 쪽 글자 n·s·w·e (예: wall_top_nw). s = 바로 아래가 벽 앞면(처마)
 ##   벽 앞면 wall_face · wall_face_l · wall_face_r (줄의 양 끝) · wall_face_door (줄 가운데) · wall_face_window
 ##          wall_face_alt1~3 (문이 없는 타일셋에서 칸 좌표로 섞음)
@@ -193,6 +193,9 @@ static func cell_noise(cell: Vector2i, scale: float, seed: int) -> float:
 static func _floor_name(tiles: Dictionary, meta: Dictionary, map: LevelMap, cell: Vector2i, stump: bool) -> String:
 	if stump and tiles.has("floor_stump"):
 		return "floor_stump"
+	# 건물 안 출입구 칸 (맵의 E): 문 앞 깔개 (타일 그림에 floor_exit 이 있을 때)
+	if tiles.has("floor_exit") and map.char_at(cell) == "E":
+		return "floor_exit"
 	# 큰 무늬 조각: 칸 좌표로 이어 붙인다 (몇 벌 중 어느 것인지는 n x n 묶음마다 섞는다)
 	var slices: Array = meta.get("floor_slices", [])
 	if slices.size() == 2:
@@ -250,6 +253,9 @@ static func _wall_name(tiles: Dictionary, meta: Dictionary, map: LevelMap, cell:
 		var below := _face_name(tiles, map, cell + Vector2i.DOWN)
 		var upper := {"wall_face_door": "wall_face_upper_door", "wall_face_window": "wall_face_upper_window",
 			"wall_face_l": "wall_face_upper_l", "wall_face_r": "wall_face_upper_r"}.get(below, "wall_face_upper") as String
+		if below.begins_with("wall_face_alt"):
+			# 집 안 뒷벽: 아래층 무늬마다 위층 무늬(액자·창문·시계)를 따로 섞는다
+			upper = "wall_face_upper_alt%d" % (cell_hash(cell, 43) % 3 + 1) if cell_hash(cell, 44) % 3 == 0 else "wall_face_upper"
 		return upper if tiles.has(upper) else "wall_face_upper"
 	# 윗면: 열린 쪽(벽이 아닌 쪽)에 따라 가장자리 그림을 고른다
 	var suffix := ""

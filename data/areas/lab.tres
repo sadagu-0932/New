@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://story/area_data.gd" id="area"]
+[ext_resource type="Script" path="res://story/area_exit_data.gd" id="exit"]
+[ext_resource type="Script" path="res://story/waystone_data.gd" id="way"]
+[ext_resource type="Script" path="res://story/npc_data.gd" id="npc"]
+
+[sub_resource type="Resource" id="exit_out"]
+script = ExtResource("exit")
+target_area = "world"
+target_cell = Vector2i(261, 257)
+
+[resource]
+script = ExtResource("area")
+id = "lab"
+display_name = "연구소"
+map_file = "res://levels/interiors/lab.txt"
+tileset = "tiles_lab"
+on_map = true
+interior = true
+outside_area = "world"
+outside_cell = Vector2i(261, 256)
+enter_story_id = "lab_wake"
+landmarks = {
+"exit": Vector2i(35, 11)
+}
+enemy_overrides = {
+"C": "charger_forest",
+"S": "shooter_forest",
+"B": "spreader_forest"
+}
+exits = Array[ExtResource("exit")]([SubResource("exit_out")])
+waystones = Array[ExtResource("way")]([])
+pickups = Array[String](["lab_memo,heal_vial", "skill_blink,ammo_cell"])
+npcs = Array[ExtResource("npc")]([])
+signs = Array[String](["지하 시험장 승강구\n실험체 이송 전용"])

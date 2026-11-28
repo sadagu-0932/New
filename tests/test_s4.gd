@@ -22,6 +22,7 @@ func run_all() -> void:
 	await test_waystone()
 	await test_walk_to_village()
 	await test_npc_dialogue()
+	await test_house_interior()
 	await test_map_and_teleport()
 	await test_forest()
 	await test_boss_room_rules()
@@ -34,7 +35,22 @@ func run_all() -> void:
 
 
 func test_world_data() -> void:
-	check(DB.area("prologue") != null and world != null and DB.areas.size() == 2, "지역 파일은 프롤로그와 바깥 세상 둘뿐 (세상은 한 장)")
+	var interiors: Array[String] = []
+	for a: AreaData in DB.areas.values():
+		if a.interior:
+			interiors.append(a.id)
+	check(DB.area("prologue") != null and world != null and DB.areas.size() == 2 + interiors.size() and interiors.has("lab") and interiors.size() >= 5,
+		"지역 파일: 프롤로그 · 바깥 세상(한 장) · 건물 안 %d곳 %s" % [interiors.size(), interiors])
+	# 건물 문마다 그 건물 안 지역이 있고, 안에서 나가면 그 문 바로 아래(바깥)로
+	var doors_ok := world.doors.size() == world.prop_cells("d").size() and world.doors.size() == interiors.size()
+	for i in world.doors.size():
+		var inside := DB.area(world.doors[i].target_area)
+		var door_cell: Vector2i = world.prop_cells("d")[i] if i < world.prop_cells("d").size() else Vector2i(-1, -1)
+		if inside == null or not inside.interior or inside.outside_cell != door_cell or inside.exits.size() != 1 \
+				or inside.exits[0].target_area != "world" or inside.exits[0].target_cell != door_cell + Vector2i.DOWN \
+				or not world.level_map().is_floor(door_cell + Vector2i.DOWN) or not world.level_map().is_wall(door_cell + Vector2i.UP):
+			doors_ok = false
+	check(doors_ok, "건물 문 %d개 ↔ 건물 안 지역 (안에서 나가면 그 문 바로 아래)" % world.doors.size())
 	var m := world.level_map()
 	check(m.width == m.height and m.width >= 120, "세상은 넓은 정사각형 (%d×%d칸)" % [m.width, m.height])
 	check(world.groups().size() == 10 and world.zones.size() >= 40, "지역 묶음 10개, 그 안의 작은 지역 %d개" % world.zones.size())
@@ -264,27 +280,69 @@ func test_wake_in_lab() -> void:
 	Events.prologue_finished.emit()
 	_scripted()
 	await step(3)
-	check(Story.area == "world" and _lv().area == world and _zone() == "lab", "프롤로그 뒤 바깥 세상의 연구소에서 깨어남")
+	var lab := DB.area("lab")
+	check(Story.area == "lab" and _lv().area == lab and lab.interior and lab.outside_area == "world",
+		"프롤로그 뒤 연구소 안에서 깨어남 (바깥 세상과 따로 떨어진 건물 안)")
 	check(_stories.has("lab_wake"), "깨어나는 글이 흘러감")
 	check(Story.inventory.skill2_unlocked(), "튜토리얼이 끝나면 스킬 칸이 하나 더 열림")
-	check(StorySave.latest()["state"]["story"]["area"] == "world" and StorySave.latest()["state"]["place"] == "연구소", "깨어난 자리에서 자동저장 (저장 목록에는 구역 이름)")
+	check(StorySave.latest()["state"]["story"]["area"] == "lab" and StorySave.latest()["state"]["place"] == "연구소",
+		"깨어난 자리에서 자동저장 (저장 목록에는 장소 이름)")
 	check(_props(Rubble).size() > 0, "부서진 벽의 잔해가 있음")
+	check(_lv().nature == null, "건물 안은 방만 (바깥의 나무·구름 그림자 없음)")
+	# 목표: 연구소 밖으로 — 골렘이 부순 벽(나가는 곳)을 가리킨다
+	var tracker := _tracker()
+	await get_tree().process_frame
+	check(tracker.current() != null and tracker.current().id == "leave_lab" and tracker._target != null
+		and (tracker._target as Vector2).distance_to(LevelMap.cell_center(lab.landmark("exit"))) < 1.0,
+		"목표: 연구소 밖으로 — 부서진 벽을 가리킴 (%s)" % tracker.current_text())
+	Debug.god_mode = true
+	_kill_enemies()
+	await step(2)
+	# 부서진 벽(E)으로 걸어 나가면 화면이 어두워졌다가 바깥 마당의 연구소 문 앞에서 밝아진다
+	var lv := _lv()
+	_p().teleport(LevelMap.cell_center(lab.landmark("exit") + Vector2i.LEFT))
+	input.push(Vector2.RIGHT, 6)
+	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == world, 120)
+	_scripted()
+	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
+	var door := world.landmark("lab_door")
+	check(Story.area == "world" and _lv().area == world and _p().global_position.distance_to(LevelMap.cell_center(door + Vector2i.DOWN)) < 2.0
+		and main._fade.color.a <= 0.0, "부서진 벽으로 나가면 바깥 마당 — 연구소 문 바로 아래에서 밝아짐")
+	check(_zone() == "lab" and tracker.current() != null and tracker.current().id == "village",
+		"밖에 나오면 다음 목표 (%s)" % [tracker.current_text()])
+	# 문 앞에서 위로 밀면 (문으로 걸어 들어가듯) 다시 연구소 안 — 부서진 벽 앞에 선다
+	lv = _lv()
+	input.push(Vector2.UP, 20)
+	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == lab, 120)
+	_scripted()
+	check(Story.area == "lab" and _p().global_position.distance_to(lab.spawn_position(1)) < 4.0, "문 앞에서 위로 밀면 다시 연구소 안 (부서진 벽 앞)")
+	main.travel("world", 0)
+	_scripted()
+	await step(3)
 	# 칸마다 그 땅의 타일 그림을 고른다 (바닥 무늬는 풀밭을 같이 쓰고 마을 흙·흙길은 이중 격자가 덮어도, 고른 그림은 땅마다 다르다)
 	var kinds := {}
 	for cell: Vector2i in [world.level_map().spawn_cell, world.landmark("village_center"), Vector2i(1, 1),
 			world.landmark("rail_mid"), world.landmark("trail_before_block_0")]:
 		kinds[String(LevelBuilder.set_info(_lv().tiles, cell).get("name", ""))] = true
 	kinds.erase("")
-	check(kinds.size() == 5, "한 맵 안에서 땅마다 타일 그림이 다름 (연구소·마을·숲·철길·쓰러진 나무 길)")
+	check(kinds.size() == 5, "한 맵 안에서 땅마다 타일 그림이 다름 (연구소 마당·마을·숲·철길·쓰러진 나무 길)")
 	check(_lv().nature != null and _lv().tiles.get_node_or_null("terrain_water") != null,
 		"바깥 세상은 나무·땅 경계를 따로 그린다 (NatureRenderer · 이중 격자)")
-	Debug.god_mode = true
 	_kill_enemies()
 	await step(2)
 
 
+func _tracker() -> ObjectiveTracker:
+	return main.get_children().filter(func(n: Node) -> bool: return n is ObjectiveTracker)[0] as ObjectiveTracker
+
+
 func test_pickups() -> void:
 	# 맵에 놓아 둔 획득물은 상자: 열기 전에는 무엇이 들었는지 보이지 않고, E 로 열면 든 것이 들어온다
+	check(world.pickups.size() >= 30 and world.prop_cells("$").size() == world.pickups.size(), "상자가 세상 곳곳에 놓여 있음 (%d개)" % world.pickups.size())
+	var lab := DB.area("lab")
+	main.travel("lab", 0)
+	_scripted()
+	await step(3)
 	var gun_chest: Chest = null
 	var memo_chest: Chest = null
 	for n in _props(Chest):
@@ -292,7 +350,7 @@ func test_pickups() -> void:
 			gun_chest = n
 		elif (n as Chest).contents.contains("lab_memo"):
 			memo_chest = n
-	check(gun_chest != null and memo_chest != null and _props(Chest).size() == world.pickups.size(), "상자가 세상 곳곳에 놓여 있음 (%d개)" % _props(Chest).size())
+	check(gun_chest != null and memo_chest != null and _props(Chest).size() == lab.pickups.size(), "연구소 안에도 상자 (%d개)" % _props(Chest).size())
 	check(_props(ItemPickup).is_empty(), "땅에 그냥 놓인 획득물은 없음 (전부 상자)")
 	_p().teleport(gun_chest.global_position + Vector2(0, 12))
 	await step(3)
@@ -316,8 +374,8 @@ func test_pickups() -> void:
 	main.inventory_panel._close_document()
 	check(not main.inventory_panel.is_open and Story.has_flag("read:lab_memo") and not get_tree().paused, "닫으면 게임으로, 읽었다는 진행도 기록")
 	main.load_save(StorySave.latest())
-	Story.set_flag("pickup:world:%d" % world.pickups.find(gun_chest.contents))
-	main.travel("world", 0)
+	Story.set_flag("pickup:lab:%d" % lab.pickups.find(gun_chest.contents))
+	main.travel("lab", 0)
 	_scripted()
 	await step(3)
 	var reopened := 0
@@ -325,17 +383,20 @@ func test_pickups() -> void:
 		if (n as Chest).is_opened():
 			reopened += 1
 	check(reopened >= 1, "한 번 연 상자는 열린 채로 남음 (다시 열 수 없음)")
+	main.travel("world", 0)
+	_scripted()
+	await step(3)
 	_kill_enemies()
 	await step(2)
 
 
 ## 적이 떨어뜨리는 수집품 · 지금 할 일(목표) 표시
 func test_loot_and_objective() -> void:
-	# 목표: 처음엔 연구소 밖으로, 화면 밖 목표는 가장자리 화살표가 가리킨다
-	var tracker := main.get_children().filter(func(n: Node) -> bool: return n is ObjectiveTracker)[0] as ObjectiveTracker
+	# 목표: 연구소 밖에 나오면 광산촌으로, 화면 밖 목표는 가장자리 화살표가 가리킨다
+	var tracker := _tracker()
 	await get_tree().process_frame
-	check(tracker.current() != null and tracker.current().id == "leave_lab" and not tracker.current_text().is_empty(),
-		"바깥 세상에서 깨어나면 목표: %s" % tracker.current_text())
+	check(tracker.current() != null and tracker.current().id == "village" and not tracker.current_text().is_empty(),
+		"연구소 밖에 나오면 목표: %s" % tracker.current_text())
 	# 길을 건너뛰어 광산촌 입구로 바로 가도 목표가 앞으로 넘어간다 (연구소 밖 → 광산촌 → 쓰러진 나무 길)
 	_p().teleport(LevelMap.cell_center(world.landmark("village_gate")))
 	await get_tree().process_frame
@@ -473,6 +534,52 @@ func test_npc_dialogue() -> void:
 			if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE_SMALL).x > 316.0:
 				too_long.append(line)
 	check(too_long.is_empty(), "대사·글이 칸 안에 들어감 %s" % [too_long])
+
+
+## 건물 안 (동물의 숲처럼 바깥과 따로 떨어진 공간): 마을 집 문으로 들어가고 나온다
+func test_house_interior() -> void:
+	var door_cell := world.landmark("house_1_door")
+	var inside := DB.area("house_1")
+	_p().teleport(LevelMap.cell_center(door_cell + Vector2i.DOWN))
+	await step(2)
+	var door: Door = null
+	for n in _props(Door):
+		if (n as Door).data.target_area == "house_1":
+			door = n
+	check(door != null and not door._prompt.visible, "집 문 (조금 떨어져 있으면 표시 없음)")
+	var lv := _lv()
+	input.push(Vector2.UP, 5)
+	await step(5)
+	check(door._prompt.visible and door._prompt.text.contains("들어가기") and _lv() == lv, "문 앞에 서면 '들어가기' 표시: %s" % door._prompt.text)
+	input.push(Vector2.UP, 14)
+	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == inside, 120)
+	_scripted()
+	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
+	check(Story.area == "house_1" and _p().global_position.distance_to(inside.spawn_position(0)) < 4.0 and main._fade.color.a <= 0.0,
+		"위로 밀면 그 집 안 — 화면이 어두워졌다가 밝아짐")
+	check(_props(Furniture).size() >= 8 and _lv().nature == null and _toasts.has(inside.display_name),
+		"집 안: 가구 %d개, 바깥 그림 없음, 장소 이름 알림" % _props(Furniture).size())
+	# 가구는 지나갈 수 없다 (침대·식탁·통 …), 깔개는 밟고 지나간다
+	var blocking := 0
+	var walkable := 0
+	for n in _props(Furniture):
+		var f := n as Furniture
+		if f.blocks():
+			blocking += 1
+		else:
+			walkable += 1
+	check(blocking >= 6 and walkable >= 1, "가구는 막고 깔개·의자는 지나감 (막는 것 %d · 지나가는 것 %d)" % [blocking, walkable])
+	# 지도는 바깥 세상 지도, 지금 위치는 그 집 문 앞
+	check(MapPanel.world() == world, "건물 안에서 여는 지도는 바깥 세상 지도")
+	# 아래 출입구(E)로 걸어 나가면 바깥 — 그 집 문 바로 아래
+	lv = _lv()
+	_p().teleport(LevelMap.cell_center(inside.landmark("exit") + Vector2i.UP))
+	input.push(Vector2.DOWN, 6)
+	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == world, 120)
+	_scripted()
+	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
+	check(Story.area == "world" and _p().global_position.distance_to(LevelMap.cell_center(door_cell + Vector2i.DOWN)) < 4.0,
+		"아래로 나가면 바깥 세상 — 그 집 문 바로 아래")
 
 
 func test_map_and_teleport() -> void:
@@ -687,7 +794,12 @@ func test_forest() -> void:
 	var dir := tree - world.landmark("trail_block_stand_0")
 	check(lv.map.is_wall(tree) and lv.breakable.can_break(tree), "길을 막은 나무는 벨 수 있음")
 	check(not lv.breakable.can_break(Vector2i(0, 5)), "세상 맨 바깥 테두리는 못 벰")
-	var lab_wall := world.landmark("lab_pos")
+	var lab_wall := Vector2i(-1, -1)
+	var lr := Rect2i(world.landmark("lab_pos"), world.landmark("lab_size"))
+	for y in range(lr.position.y, lr.end.y):
+		for x in range(lr.position.x, lr.end.x):
+			if lab_wall.x < 0 and lv.map.is_wall(Vector2i(x, y)) and world.ground_at(Vector2i(x, y)) == "L":
+				lab_wall = Vector2i(x, y)
 	var house := Vector2i(-1, -1)
 	var vr := Rect2i(world.landmark("village_pos"), world.landmark("village_size"))
 	for y in range(vr.position.y, vr.end.y):

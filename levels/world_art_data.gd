@@ -42,7 +42,7 @@ extends Resource
 @export_group("이중 격자 경계")
 ## 아래에서 위로 그리는 순서 (뒤에 올수록 위). terrain_lush 는 잡음 자리, 나머지는 타일셋 meta 의 dual
 @export var terrain_order: Array[String] = [
-	"terrain_lush", "terrain_water", "terrain_railbed", "terrain_village", "terrain_path", "terrain_trail", "terrain_rock",
+	"terrain_lush", "terrain_water", "terrain_railbed", "terrain_village", "terrain_path", "terrain_trail", "terrain_yard", "terrain_rock",
 ]
 
 @export_group("구름 그림자")

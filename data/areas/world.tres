@@ -30,11 +30,16 @@ id = "boss_gate"
 display_name = "골렘 터 앞 탑"
 reveals = Array[String]([])
 
-[sub_resource type="Resource" id="way_31"]
+[sub_resource type="Resource" id="way_29"]
 script = ExtResource("way")
 id = "tower_thin_woods"
 display_name = "성긴 숲 탑"
 reveals = Array[String]([])
+
+[sub_resource type="Resource" id="door_30"]
+script = ExtResource("exit")
+target_area = "lab"
+target_spawn = 1
 
 [sub_resource type="Resource" id="way_32"]
 script = ExtResource("way")
@@ -42,13 +47,13 @@ id = "lab_exit"
 display_name = "연구소 탑"
 reveals = Array[String]([])
 
-[sub_resource type="Resource" id="way_34"]
+[sub_resource type="Resource" id="way_33"]
 script = ExtResource("way")
 id = "tower_west_plains"
 display_name = "바람 초원 탑"
 reveals = Array[String]([])
 
-[sub_resource type="Resource" id="npc_40"]
+[sub_resource type="Resource" id="npc_39"]
 script = ExtResource("npc")
 id = "miner"
 display_name = "늙은 광부"
@@ -56,6 +61,11 @@ sprite = &"npc_miner"
 lines = Array[String](["…거기 서라.", "그 옷. 숲 너머 연구소 것이지.", "뭘 하는 곳인지는 모른다. 알고 싶지도 않고.", "볼일 없으면 마을에 오래 머물지 마라."])
 alt_flag = "golem_destroyed"
 alt_lines = Array[String](["숲이 조용해졌더군.", "…네가 한 거냐. 고맙다는 말은 해 두지."])
+
+[sub_resource type="Resource" id="door_40"]
+script = ExtResource("exit")
+target_area = "house_1"
+target_spawn = 0
 
 [sub_resource type="Resource" id="npc_41"]
 script = ExtResource("npc")
@@ -90,13 +100,28 @@ lines = Array[String](["가, 가까이 오지 마…!", "어젯밤 그 커다란
 alt_flag = ""
 alt_lines = Array[String]([])
 
-[sub_resource type="Resource" id="way_54"]
+[sub_resource type="Resource" id="door_47"]
+script = ExtResource("exit")
+target_area = "house_2"
+target_spawn = 0
+
+[sub_resource type="Resource" id="door_48"]
+script = ExtResource("exit")
+target_area = "house_3"
+target_spawn = 0
+
+[sub_resource type="Resource" id="door_50"]
+script = ExtResource("exit")
+target_area = "house_4"
+target_spawn = 0
+
+[sub_resource type="Resource" id="way_57"]
 script = ExtResource("way")
 id = "tower_south_marsh"
 display_name = "낮은 물가 탑"
 reveals = Array[String]([])
 
-[sub_resource type="Resource" id="way_55"]
+[sub_resource type="Resource" id="way_58"]
 script = ExtResource("way")
 id = "tower_south_plains"
 display_name = "남쪽 들판 탑"
@@ -110,7 +135,7 @@ key = "0"
 group = "lab"
 group_name = "가운데 숲"
 revealed_at_start = true
-enter_story_id = "lab_wake"
+enter_story_id = ""
 enemy_overrides = {
 "C": "charger_forest",
 "S": "shooter_forest",
@@ -931,7 +956,9 @@ ground_tilesets = {
 "m": "tiles_rock",
 "p": "tiles_path",
 "h": "tiles_tallgrass",
-"b": "tiles_bush"
+"b": "tiles_bush",
+"L": "tiles_labbldg",
+"k": "tiles_yard"
 }
 ground_floor_colors = {
 "g": Color(0.34, 0.55, 0.35, 1),
@@ -943,7 +970,9 @@ ground_floor_colors = {
 "m": Color(0.47, 0.55, 0.42, 1),
 "p": Color(0.74, 0.6, 0.4, 1),
 "h": Color(0.27, 0.47, 0.29, 1),
-"b": Color(0.34, 0.55, 0.35, 1)
+"b": Color(0.34, 0.55, 0.35, 1),
+"L": Color(0.5, 0.52, 0.62, 1),
+"k": Color(0.55, 0.53, 0.6, 1)
 }
 ground_wall_colors = {
 "g": Color(0.15, 0.3, 0.21, 1),
@@ -955,7 +984,9 @@ ground_wall_colors = {
 "m": Color(0.42, 0.4, 0.46, 1),
 "p": Color(0.15, 0.3, 0.21, 1),
 "h": Color(0.15, 0.3, 0.21, 1),
-"b": Color(0.22, 0.4, 0.25, 1)
+"b": Color(0.22, 0.4, 0.25, 1),
+"L": Color(0.36, 0.37, 0.46, 1),
+"k": Color(0.15, 0.3, 0.21, 1)
 }
 breakable_grounds = "grtpwb"
 on_map = true
@@ -965,6 +996,11 @@ boss_cleared_flag = "golem_destroyed"
 landmarks = {
 "camp_0": Vector2i(313, 262),
 "camp_1": Vector2i(323, 241),
+"house_1_door": Vector2i(304, 296),
+"house_2_door": Vector2i(324, 306),
+"house_3_door": Vector2i(303, 307),
+"house_4_door": Vector2i(313, 309),
+"lab_door": Vector2i(261, 256),
 "lab_gate": Vector2i(274, 257),
 "lair_gate": Vector2i(329, 232),
 "rail_mid": Vector2i(286, 279),
@@ -995,7 +1031,8 @@ break_drop_item = "wood"
 break_ammo = 3
 enemy_overrides = {}
 exits = Array[ExtResource("exit")]([])
-waystones = Array[ExtResource("way")]([SubResource("way_7"), SubResource("way_10"), SubResource("way_23"), SubResource("way_27"), SubResource("way_31"), SubResource("way_32"), SubResource("way_34"), SubResource("way_42"), SubResource("way_54"), SubResource("way_55")])
-pickups = Array[String](["passive_whack,heal_vial", "passive_reflex,ammo_cell", "art_wind_feather,heal_vial", "art_lab_tag,ammo_cell", "art_mana_heart", "heal_vial*2", "mana_shard*2,heal_vial", "heal_vial,ammo_cell", "bp_work_pants,wood*2", "skill_decoy,heal_vial", "bp_plated_coat,scrap*2", "scrap*2,wood*2", "art_resonance,ammo_cell", "ammo_cell*2", "bp_hard_core,heal_vial", "scrap*3,mana_shard", "bp_light_wrap,wood*2", "heal_vial*2", "scrap*2,wood*2", "bp_sight_band,mana_shard", "passive_swift,heal_vial", "mana_shard*2,heal_vial", "scrap*2,wood*2", "ammo_cell*2", "lab_memo,heal_vial", "mana_shard*2,heal_vial", "skill_blink,ammo_cell", "heal_vial,ammo_cell", "bp_rapid_gun,heal_vial", "bp_padded_pants,scrap", "skill_mark,ammo_cell", "skill_absorb", "passive_vitality,bp_miner_cap", "heal_vial*2", "passive_bandolier,ammo_cell", "bp_heavy_gun,scrap*2", "scrap*3,mana_shard", "heal_vial,ammo_cell", "ammo_cell*2"])
-npcs = Array[ExtResource("npc")]([SubResource("npc_40"), SubResource("npc_41"), SubResource("npc_45"), SubResource("npc_46")])
+doors = Array[ExtResource("exit")]([SubResource("door_30"), SubResource("door_40"), SubResource("door_47"), SubResource("door_48"), SubResource("door_50")])
+waystones = Array[ExtResource("way")]([SubResource("way_7"), SubResource("way_10"), SubResource("way_23"), SubResource("way_27"), SubResource("way_29"), SubResource("way_32"), SubResource("way_33"), SubResource("way_42"), SubResource("way_57"), SubResource("way_58")])
+pickups = Array[String](["passive_whack,heal_vial", "passive_reflex,ammo_cell", "art_wind_feather,heal_vial", "art_lab_tag,ammo_cell", "art_mana_heart", "heal_vial*2", "mana_shard*2,heal_vial", "heal_vial,ammo_cell", "bp_work_pants,wood*2", "skill_decoy,heal_vial", "bp_plated_coat,scrap*2", "scrap*2,wood*2", "art_resonance,ammo_cell", "ammo_cell*2", "bp_hard_core,heal_vial", "scrap*3,mana_shard", "bp_light_wrap,wood*2", "heal_vial*2", "scrap*2,wood*2", "bp_sight_band,mana_shard", "passive_swift,heal_vial", "mana_shard*2,heal_vial", "scrap*2,wood*2", "ammo_cell*2", "mana_shard*2,heal_vial", "heal_vial,ammo_cell", "bp_rapid_gun,heal_vial", "bp_padded_pants,scrap", "skill_mark,ammo_cell", "skill_absorb", "passive_vitality,bp_miner_cap", "heal_vial*2", "passive_bandolier,ammo_cell", "bp_heavy_gun,scrap*2", "scrap*3,mana_shard", "heal_vial,ammo_cell", "ammo_cell*2"])
+npcs = Array[ExtResource("npc")]([SubResource("npc_39"), SubResource("npc_41"), SubResource("npc_45"), SubResource("npc_46")])
 signs = Array[String](["실험동 B · 격리 구역\n출입 금지", "나무가 길을 막았다\n우클릭 근접 공격으로\n벨 수 있다", "북쪽 숲 — 큰 것이 지나간 길"])

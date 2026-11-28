@@ -34,6 +34,21 @@ const SPAWNS := {
 	"H": [preload("res://story/props/ladder.gd"), ""],
 	"K": [preload("res://story/props/capsule.gd"), ""],
 	"k": [preload("res://story/props/capsule.gd"), ""],
+	# 건물 문 (그 건물 안 지역으로) · 집 안 가구 (글자 → data/furniture.tres)
+	"d": [preload("res://story/props/door.gd"), ""],
+	"a": [preload("res://story/props/furniture.gd"), ""],
+	"b": [preload("res://story/props/furniture.gd"), ""],
+	"f": [preload("res://story/props/furniture.gd"), ""],
+	"h": [preload("res://story/props/furniture.gd"), ""],
+	"j": [preload("res://story/props/furniture.gd"), ""],
+	"m": [preload("res://story/props/furniture.gd"), ""],
+	"o": [preload("res://story/props/furniture.gd"), ""],
+	"q": [preload("res://story/props/furniture.gd"), ""],
+	"t": [preload("res://story/props/furniture.gd"), ""],
+	"u": [preload("res://story/props/furniture.gd"), ""],
+	"v": [preload("res://story/props/furniture.gd"), ""],
+	"w": [preload("res://story/props/furniture.gd"), ""],
+	"z": [preload("res://story/props/furniture.gd"), ""],
 }
 
 ## 글자 맵 파일 경로 (tutorial 이 없을 때)

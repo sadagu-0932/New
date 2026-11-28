@@ -20,6 +20,8 @@ func configure(node: Node, index: int) -> void:
 		(node as AreaExit).data = _at(area.exits, index) as AreaExitData
 	elif node is Waystone:
 		(node as Waystone).data = _at(area.waystones, index) as WaystoneData
+	elif node is Door:
+		(node as Door).data = _at(area.doors, index) as AreaExitData
 	elif node is Chest:
 		# 연 기록은 예전 획득물과 같은 이름 (예전 저장에서 주운 자리는 열린 상자로)
 		var chest := node as Chest
@@ -46,6 +48,13 @@ static func _at(list: Array, index: int, fallback: Variant = null) -> Variant:
 
 func _ready() -> void:
 	Events.area_entered.emit(area.id)
+	# 이 지역에 와 본 적이 있다 (목표 "연구소 밖으로" 등이 본다)
+	Story.set_flag("visited:%s" % area.id)
+	# 건물 안 등 지역에 처음 들어오면 글이 흘러간다
+	var seen := "entered_area:%s" % area.id
+	if not area.enter_story_id.is_empty() and not Story.has_flag(seen):
+		Story.set_flag(seen)
+		Events.story_triggered.emit(area.enter_story_id)
 
 
 ## 플레이어가 지금 든 구역 id ("" = 들판, "?" = 아직 모름)

@@ -9,9 +9,11 @@
       →  levels/areas/world_ground.txt   칸마다 땅 종류 (g 숲·풀밭 / l 연구소 / v 마을 흙 / r 철길 / t 쓰러진 나무 길
                                            / w 물가 / m 바위 / p 흙길)
       →  levels/areas/world_regions.txt  칸마다 지역 번호 (0~9)
-      →  data/areas/world.tres           지역·웨이스톤·획득물·주민·표지판 데이터
+      →  data/areas/world.tres           지역·웨이스톤·획득물·주민·표지판·건물 문 데이터
+  levels/interiors/<id>.txt (건물 안 맵: 연구소·집 네 채)  +  이 파일의 DOORS·INTERIORS
+      →  data/areas/<id>.tres            건물 안 지역 (동물의 숲처럼 바깥과 따로 떨어진 공간, 문으로 들어가고 나온다)
 
-한가운데 연구소가 숲에 싸여 있다. 유일하게 뚫린 길인 철길이 (역시 숲에 싸인) 작고 둥근 광산촌으로 이어지고,
+한가운데 연구소(콘크리트 마당 위의 건물 한 채)가 숲에 싸여 있다. 유일하게 뚫린 길인 철길이 (역시 숲에 싸인) 작고 둥근 광산촌으로 이어지고,
 광산촌에서 쓰러진 나무가 이어진 길을 따라가면 골렘이 숨어 있던 터가 나온다.
 지역은 네모가 아니라 구불구불한 경계로 나뉜다. 랜덤은 고정 시드 → 다시 실행하면 같은 결과.
 결과 파일은 직접 고치지 말고 layout.json·조각 맵·이 파일을 고친 뒤 다시 실행한다:  python3 tools/build_world.py
@@ -41,6 +43,10 @@ GROUNDS = {
     # 수풀(키 큰 풀, 바닥 — 근접으로 베면 짧아진다) · 덤불(벽 — 근접 한 번에 베어진다)
     "h": dict(tileset="tiles_tallgrass", floor="Color(0.27, 0.47, 0.29, 1)", wall="Color(0.15, 0.3, 0.21, 1)"),
     "b": dict(tileset="tiles_bush", floor="Color(0.34, 0.55, 0.35, 1)", wall="Color(0.22, 0.4, 0.25, 1)"),
+    # 연구소 건물 (조각 맵 글자 A): 벽은 그림 없는 충돌 타일, 건물 한 채 그림은 NatureRenderer 가 그린다
+    "L": dict(tileset="tiles_labbldg", floor="Color(0.5, 0.52, 0.62, 1)", wall="Color(0.36, 0.37, 0.46, 1)"),
+    # 연구소 마당 콘크리트 (조각 맵 글자 .)
+    "k": dict(tileset="tiles_yard", floor="Color(0.55, 0.53, 0.6, 1)", wall="Color(0.15, 0.3, 0.21, 1)"),
 }
 # 근접으로 벨 수 있는 바닥(수풀) · 한 번에 베어지는 벽(덤불)
 CUTTABLE_FLOOR = "h"
@@ -51,8 +57,8 @@ BREAKABLE = "grtpwb"
 # 골렘 이야기가 벌어지는 연구소 둘레의 세 묶음: 숲용 적 수치 + 다시 만나는 골렘
 _GOLEM_STORY = dict(overrides={"C": "charger_forest", "S": "shooter_forest", "B": "spreader_forest", "Z": "golem_return"})
 REGION_EXTRA = {"lab": _GOLEM_STORY, "village": _GOLEM_STORY, "golem": _GOLEM_STORY}
-# 작은 지역에 처음 들어섰을 때 흘러가는 글 (data/story.tres 의 lines 키)
-ZONE_ENTER = {"lab": "lab_wake", "village": "village_enter", "trail": "forest_enter", "golem_lair": "lair_enter"}
+# 작은 지역에 처음 들어섰을 때 흘러가는 글 (data/story.tres 의 lines 키). 연구소에서 깨어날 때의 글은 연구소 안 지역에
+ZONE_ENTER = {"village": "village_enter", "trail": "forest_enter", "golem_lair": "lair_enter"}
 # 지역 맵의 글자 (작은 지역 번호 → 글자)
 # (줄 맨 앞의 ; 는 주석으로 읽히므로 쓰지 않는다)
 ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!@$%^&*()-_=+[]{}<>?/|~"
@@ -90,14 +96,32 @@ WAYSTONES = {
 }
 TRAIL_TOWER = dict(id="boss_gate", name="골렘 터 앞 탑")
 # 상자에 든 것 ('$' 마다 하나, 맵에서 읽는 순서). "아이템 id" 또는 "id*개수" 를 쉼표로 (열기 전에는 보이지 않는다)
-# 스킬은 처음엔 충격파 하나 — 나머지 넷은 상자에서 찾는다 (연구소에 하나, 광산촌에 하나, 바깥에 둘)
+# 스킬은 처음엔 충격파 하나 — 나머지 넷은 상자에서 찾는다 (연구소 안에 하나, 광산촌에 하나, 바깥에 둘)
 PICKUPS = {
-    "lab": ["lab_memo,heal_vial", "skill_blink,ammo_cell"],
     "village": ["bp_rapid_gun,heal_vial", "skill_absorb", "passive_vitality,bp_miner_cap"],
 }
 SIGNS = {
     "lab": ["실험동 B · 격리 구역\n출입 금지"],
     "village": ["북쪽 숲 — 큰 것이 지나간 길"],
+}
+# 건물 문 ('d' 마다 하나, 조각 맵에서 읽는 순서) → 들어가면 그 건물 안 지역 (동물의 숲처럼 바깥과 따로 떨어진 공간)
+DOORS = {
+    "lab": ["lab"],
+    "village": ["house_1", "house_2", "house_3", "house_4"],
+}
+# 건물 안 지역: levels/interiors/<id>.txt → data/areas/<id>.tres
+#   spawn = 문으로 들어왔을 때 서는 자리 (0 = P, 1~7 = 숫자 칸) · exit 은 맵의 E (밟으면 바깥 문 앞으로)
+INTERIORS = {
+    # 연구소 안: 지하 시험장에서 사다리로 올라와 깨어나는 곳 (H 승강구 아래 P). 골렘이 부순 벽(E)으로 마당에 나간다
+    "lab": dict(name="연구소", tileset="tiles_lab", spawn=1, enter_story="lab_wake",
+                pickups=["lab_memo,heal_vial", "skill_blink,ammo_cell"],
+                signs=["지하 시험장 승강구\n실험체 이송 전용"],
+                overrides={"C": "charger_forest", "S": "shooter_forest", "B": "spreader_forest"}),
+    # 집마다 꾸밈이 다르다 (타일 그림: tools/building_art.py 의 INTERIOR_STYLES)
+    "house_1": dict(name="늙은 광부의 집", tileset="tiles_interior_logs", spawn=0, pickups=["mana_shard*2,heal_vial"]),
+    "house_2": dict(name="아이네 집", tileset="tiles_interior", spawn=0),
+    "house_3": dict(name="광산 창고", tileset="tiles_interior_store", spawn=0, pickups=["scrap*3,ammo_cell"]),
+    "house_4": dict(name="주민의 집", tileset="tiles_interior_green", spawn=0),
 }
 # 쓰러진 나무 길의 첫 막힌 곳 앞 표지판: 나무를 벨 수 있다는 것을 여기서 알려준다
 CHOP_SIGN = "나무가 길을 막았다\n우클릭 근접 공격으로\n벨 수 있다"
@@ -357,7 +381,7 @@ def main() -> None:
     props: dict[tuple[int, int], tuple[str, object]] = {}
     gates: dict[tuple[str, str], tuple[int, int]] = {}
     landmarks: dict[str, tuple[int, int]] = {}
-    piece_ground = {"lab": "l", "village": "v", "golem_lair": "g"}
+    piece_ground = {"lab": "k", "village": "v", "golem_lair": "g"}
     for name in rects:
         ox, oy, w, h = rects[name]
         rows = pieces[name]
@@ -380,12 +404,17 @@ def main() -> None:
                     ch = "."
                 if name == "village" and ch == ".":
                     continue              # 마을의 빈 땅은 둥근 흙바닥·둘레 숲 그대로
-                if ch in "Y$IN":
-                    table = {"Y": WAYSTONES, "$": PICKUPS, "I": SIGNS, "N": NPCS}[ch]
+                kind = piece_ground[name]
+                if ch == "A":             # 연구소 건물 벽 (그림은 NatureRenderer 가 건물 한 채로 그린다)
+                    ch, kind = "#", "L"
+                elif ch == ",":           # 풀밭
+                    ch, kind = ".", "g"
+                if ch in "Y$INd":
+                    table = {"Y": WAYSTONES, "$": PICKUPS, "I": SIGNS, "N": NPCS, "d": DOORS}[ch]
                     props[(py, px)] = (ch, table[name][counts[ch]])
                     counts[ch] += 1
                 grid[py][px] = ch
-                ground[py][px] = piece_ground[name]
+                ground[py][px] = kind
         for px, py in opened:
             grid[py][px] = "."
     assert all(village_d(vx + x, vy + y) <= 1.0 for y, row in enumerate(pieces["village"]) for x, ch in enumerate(row) if ch != "."), \
@@ -756,11 +785,17 @@ def main() -> None:
         return ", ".join('"%s"' % esc(x) for x in xs)
 
     subs = ""
-    refs: dict[str, list[str]] = {"E": [], "Y": [], "N": [], "zone": []}
+    refs: dict[str, list[str]] = {"E": [], "Y": [], "N": [], "d": [], "zone": []}
     pickups: list[str] = []
     signs: list[str] = []
+    door_cells: dict[str, tuple[int, int]] = {}
     for i, ((py, px), (ch, cfg)) in enumerate(sorted(props.items())):
-        if ch == "$":
+        if ch == "d":
+            door_cells[cfg] = (px, py)
+            subs += (f'[sub_resource type="Resource" id="door_{i}"]\nscript = ExtResource("exit")\ntarget_area = "{cfg}"\n'
+                     f'target_spawn = {INTERIORS[cfg]["spawn"]}\n\n')
+            refs["d"].append(f'SubResource("door_{i}")')
+        elif ch == "$":
             pickups.append(cfg)
         elif ch == "I":
             signs.append(cfg)
@@ -789,6 +824,9 @@ def main() -> None:
                  f'revealed_at_start = {"true" if z["id"] == "lab" else "false"}\n'
                  f'enter_story_id = "{enter}"\nenemy_overrides = {ov_text}\n\n')
         refs["zone"].append(f'SubResource("zone_{z["id"]}")')
+    assert set(door_cells) == set(INTERIORS), f"문과 건물 안 지역이 맞지 않음: {sorted(door_cells)} · {sorted(INTERIORS)}"
+    for iid, at in door_cells.items():
+        landmarks[f"{iid}_door"] = at
     lair = rects["golem_lair"]
     marks = "{\n" + ",\n".join(f'"{k}": Vector2i({v[0]}, {v[1]})' for k, v in sorted(landmarks.items())) + "\n}"
     for name, (ox, oy, w, h) in rects.items():
@@ -829,6 +867,7 @@ break_drop_item = "wood"
 break_ammo = 3
 enemy_overrides = {{}}
 exits = Array[ExtResource("exit")]([{", ".join(refs["E"])}])
+doors = Array[ExtResource("exit")]([{", ".join(refs["d"])}])
 waystones = Array[ExtResource("way")]([{", ".join(refs["Y"])}])
 pickups = Array[String]([{arr(pickups)}])
 npcs = Array[ExtResource("npc")]([{", ".join(refs["N"])}])
@@ -837,6 +876,59 @@ signs = Array[String]([{arr(signs)}])
     print(f"세계 생성 완료: {N}×{N}칸 (화면 {N / 20:.0f}×{N / 11.25:.0f}개), 묶음 {len(seeds)}개, 작은 지역 {len(zones)}개, 소품 {len(props)}개")
     for i, r in enumerate(region_cfg):
         print(f"  {r['name']}: " + ", ".join(zones[zi]["name"] for zi in by_province[i]))
+    write_interiors(door_cells, esc, arr)
+
+
+def write_interiors(door_cells: dict[str, tuple[int, int]], esc, arr) -> None:
+    """건물 안 지역 (levels/interiors/<id>.txt) → data/areas/<id>.tres.
+    바깥 세상과 따로 떨어진 공간이다: 맵의 E 를 밟으면 그 건물 문 바로 아래 칸(바깥)으로 나간다."""
+    for iid, cfg in INTERIORS.items():
+        path = ROOT / "levels" / "interiors" / f"{iid}.txt"
+        rows = [line for line in path.read_text(encoding="utf-8").split("\n") if line and not line.startswith(";")]
+        assert len({len(r) for r in rows}) == 1, f"{iid}: 줄 길이가 다름"
+        found = {ch: [(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == ch] for ch in "EP$I"}
+        assert len(found["E"]) == 1 and len(found["P"]) == 1, f"{iid}: 나가는 곳(E)·서는 자리(P)는 하나씩"
+        assert len(found["$"]) == len(cfg.get("pickups", [])), f"{iid}: 상자 수와 든 것 목록이 다름"
+        assert len(found["I"]) == len(cfg.get("signs", [])), f"{iid}: 표지판 수와 글 목록이 다름"
+        assert cfg["spawn"] == 0 or str(cfg["spawn"]) in "".join(rows), f"{iid}: 들어올 때 설 자리 {cfg['spawn']} 가 맵에 없음"
+        door = door_cells[iid]
+        ex, ey = found["E"][0]
+        ov = cfg.get("overrides", {})
+        ov_text = "{\n" + ",\n".join(f'"{k}": "{v}"' for k, v in ov.items()) + "\n}" if ov else "{}"
+        (ROOT / "data" / "areas" / f"{iid}.tres").write_text(f'''[gd_resource type="Resource" script_class="AreaData" format=3]
+
+[ext_resource type="Script" path="res://story/area_data.gd" id="area"]
+[ext_resource type="Script" path="res://story/area_exit_data.gd" id="exit"]
+[ext_resource type="Script" path="res://story/waystone_data.gd" id="way"]
+[ext_resource type="Script" path="res://story/npc_data.gd" id="npc"]
+
+[sub_resource type="Resource" id="exit_out"]
+script = ExtResource("exit")
+target_area = "world"
+target_cell = Vector2i({door[0]}, {door[1] + 1})
+
+[resource]
+script = ExtResource("area")
+id = "{iid}"
+display_name = "{esc(cfg["name"])}"
+map_file = "res://levels/interiors/{iid}.txt"
+tileset = "{cfg["tileset"]}"
+on_map = true
+interior = true
+outside_area = "world"
+outside_cell = Vector2i({door[0]}, {door[1]})
+enter_story_id = "{cfg.get("enter_story", "")}"
+landmarks = {{
+"exit": Vector2i({ex}, {ey})
+}}
+enemy_overrides = {ov_text}
+exits = Array[ExtResource("exit")]([SubResource("exit_out")])
+waystones = Array[ExtResource("way")]([])
+pickups = Array[String]([{arr(cfg.get("pickups", []))}])
+npcs = Array[ExtResource("npc")]([])
+signs = Array[String]([{arr(cfg.get("signs", []))}])
+''', encoding="utf-8")
+    print(f"건물 안 지역 {len(INTERIORS)}곳: " + ", ".join(f"{c['name']}({i})" for i, c in INTERIORS.items()))
 
 
 if __name__ == "__main__":

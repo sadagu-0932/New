@@ -292,6 +292,13 @@ def chest_open() -> np.ndarray:
     return mix(creak, at(thud, 0.16), at(chime, 0.2) * 0.55)
 
 
+def door() -> np.ndarray:
+    # 문 여닫기: 경첩 "끼-" + 나무 문 닫히는 "툭"
+    creak = lowpass(square(sweep(0.12, 520, 380), 0.3), 0.25) * env(int(RATE * 0.12), 0.01, 2.0) * 0.35
+    thud = tone(0.1, 95, 60, sine, decay=3.0) * 0.8
+    return mix(creak, at(thud, 0.1), at(hiss(0.06, 3), 0.1) * 0.3)
+
+
 def start() -> np.ndarray:
     # 출발선 통과: 짧은 "띠-링!"
     return seq(tone(0.06, note(12), wave_fn=square, duty=0.25, decay=0.8), tone(0.2, note(19), wave_fn=square, duty=0.25, decay=1.6))
@@ -374,6 +381,7 @@ SOUNDS = {
     "grass_cut": (grass_cut, 0.35),
     # 상자 열기 (맨 뒤에: 앞 소리들의 잡음 난수가 바뀌지 않게)
     "chest_open": (chest_open, 0.6),
+    "door": (door, 0.55),
 }
 
 

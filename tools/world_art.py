@@ -665,6 +665,59 @@ def rock_painter_factory():
     return paint
 
 
+def concrete_painter_factory():
+    """연구소 마당: 큰 콘크리트 판(32px)과 이음매, 잔금·옅은 얼룩, 이음매에 돋은 풀.
+    가장자리는 낮은 턱(빛 받는 위쪽은 밝게) + 풀이 군데군데 덮는다. 무늬는 타일 너머로 이어진다 (slices)."""
+    S = 64
+    stain = tile_noise(1201, 16, S)
+    rr0 = random.Random(1203)
+    cracks: set[tuple[int, int]] = set()
+    for _ in range(6):
+        x, y = rr0.randrange(S), rr0.randrange(S)
+        if x % 32 in (0, 1, 31) or y % 32 in (0, 1, 31):
+            continue
+        for _k in range(rr0.randint(4, 9)):
+            cracks.add((x % S, y % S))
+            x += rr0.choice((1, 1, 0))
+            y += rr0.choice((1, 0, 0, -1))
+    weeds: set[tuple[int, int]] = set()
+    for _ in range(7):
+        k = rr0.randrange(S)
+        line = rr0.choice((0, 32))
+        horizontal = rr0.random() < 0.5
+        for j in range(rr0.randint(1, 3)):
+            weeds.add(((k + j) % S, line) if horizontal else (line, (k + j) % S))
+
+    def paint(inside, x, y, rr, mask, v, tx, ty):
+        if not inside[y][x]:
+            return None
+        d = _dist_out(inside, x, y, 4)
+        if d == 1:
+            if rr.random() < 0.3:
+                return "green" if rr.random() < 0.6 else "leaf"
+            return "pale" if _out_above(inside, x, y, 1) else "stone"
+        if d == 2:
+            if rr.random() < 0.1:
+                return "leaf"
+            if _out_below(inside, x, y, 1):
+                return "stone"
+        if tx % 32 == 0 or ty % 32 == 0:
+            return "green" if (tx, ty) in weeds else "stone"
+        if ty % 32 == 1 and rr.random() < 0.6:
+            return "pale"
+        if (tx, ty) in cracks:
+            return "stone"
+        roll = rr.random()
+        if stain[ty][tx] < 0.24:
+            return "stone" if roll < 0.3 else "stone_light"
+        if roll < 0.02:
+            return "stone"
+        if roll < 0.03:
+            return "pale"
+        return "stone_light"
+    return paint
+
+
 def lush_painter_factory():
     """무성한 풀 자리: 풀밭 위에 짙은 풀잎 결이 둥근 덩어리로 (경계는 점점 성기게 흩어진다)."""
     tex = grass_texture(7300)
@@ -689,7 +742,7 @@ def lush_painter_factory():
 # ---------------------------------------------------------------------------
 def save_atlas(name: str, sprites: list[tuple[str, Canvas, int, int]], extra: dict | None = None) -> None:
     """스프라이트 여러 장을 한 장에 줄줄이 붙인다. sprites = (이름, 그림, 기준점 x, 기준점 y)."""
-    W = 256
+    W = max(256, max(cv.w for _, cv, _, _ in sprites) + 1)
     x = y = row_h = 0
     places = []
     for sname, cv, ax, ay in sprites:
@@ -740,10 +793,30 @@ def build_nature() -> None:
         cv = tall_grass_sprite(8510 + i, short=True)
         sprites.append((f"tallgrass_cut_{i}", cv, cv.w // 2, cv.h - 1))
     sprites.append(("stump", stump_sprite(), 5, 6))
+    # 마을 집 (한 채 = 스프라이트 하나)·부서진 집 조각 (tools/building_art.py)
+    import building_art
+    sprites += building_art.sprites()
     for dname, cv in decor_sprites().items():
         sprites.append((dname, cv, cv.w // 2, cv.h - 1))
     save_atlas("nature", sprites, {"decor_pools": DECOR_POOLS, "crown_depths": len(CROWN_RAMPS),
+                                   "house_variants": building_art.HOUSE_VARIANTS, "house_cells": [7, 5],
                                    "crown_shapes": CROWN_SHAPES})
+
+
+def _add_hidden_tile(name: str) -> None:
+    """한 줄짜리 타일 시트 끝에 투명한 칸(wall_hidden)을 붙인다 (그림 없는 충돌 벽)."""
+    import json
+    png, js = OUT / f"{name}.png", OUT / f"{name}.json"
+    meta = json.loads(js.read_text(encoding="utf-8"))
+    if "wall_hidden" in meta["tiles"]:
+        return
+    img = Image.open(png).convert("RGBA")
+    cols = img.width // T
+    out = Image.new("RGBA", (img.width + T, img.height), (0, 0, 0, 0))
+    out.paste(img, (0, 0))
+    out.save(png, optimize=False)
+    meta["tiles"]["wall_hidden"] = [cols, 0]
+    sg.write_json(js, meta)
 
 
 def _patch_json(name: str, extra: dict) -> None:
@@ -846,7 +919,10 @@ def build_world_tilesets() -> None:
     sg._save_tileset("tiles_rail", base + rail_tiles(),
                      dict(common, art="tree", connect_floor=True, overlay_prefix="rail_", dual="terrain_railbed", decor="path"))
     # 마을: 집(벽)은 그대로 그리고, 흙바닥만 이중 격자로 (칸 바닥은 풀밭)
-    _patch_json("tiles_village", {"dual": "terrain_village", "base_floor": True, "decor": "village"})
+    # 집·부서진 집 조각은 NatureRenderer 가 한 채씩 그린다: 칸 타일은 그림 없는 충돌 벽(wall_hidden)
+    _add_hidden_tile("tiles_village")
+    _patch_json("tiles_village", {"dual": "terrain_village", "base_floor": True, "decor": "village",
+                                  "art": "house", "hidden_walls": True, "wall_over_floor": True})
 
 
 def build_terrains() -> None:
@@ -859,9 +935,29 @@ def build_terrains() -> None:
     build_dual("terrain_railbed", dirt_painter("stone_dark", "shadow", "stone", "brown", "stone_dark", seed=7),
                variants=3, interior=4, wiggle=0.3, seed=7)
     build_dual("terrain_lush", lush_painter_factory(), variants=3, interior=4, wiggle=0.6, seed=6)
+    # 연구소 마당 콘크리트: 사람이 깐 땅이라 경계는 거의 곧게 (모서리만 둥글게)
+    build_dual("terrain_yard", concrete_painter_factory(), variants=2, wiggle=0.12, seed=8, slices=4)
+
+
+def build_interiors() -> None:
+    """집 안(실내 지역) 타일 + 가구 시트, 연구소 건물 칸 타일 (그림은 NatureRenderer 가 건물 하나로 그린다)."""
+    import building_art
+    for name in building_art.INTERIOR_STYLES:
+        sg._save_tileset(name, building_art.interior_tiles(name))
+    save_atlas("furniture", building_art.furniture_sprites())
+    empty = Canvas(T, T)
+    floors = grass_slices()
+    base = floors + [("floor", floors[0][1]), ("wall_hidden", empty), ("wall_top", empty), ("pit", empty)]
+    # 건물 자리도 마당 콘크리트로 친다 (건물 밑 기초 — 건물 앞에 턱이 생기지 않게)
+    sg._save_tileset("tiles_labbldg", base, {"floor_slices": [2, GRASS_TEX // T], "hidden_walls": True,
+                                             "wall_over_floor": True, "art": "lab_building", "dual": "terrain_yard"})
+    # 연구소 마당: 칸 바닥은 풀밭, 그 위를 콘크리트 판(이중 격자)이 덮는다
+    sg._save_tileset("tiles_yard", base, {"floor_slices": [2, GRASS_TEX // T], "hidden_walls": True,
+                                          "wall_over_floor": True, "dual": "terrain_yard"})
 
 
 def build_all() -> None:
     build_nature()
+    build_interiors()
     build_world_tilesets()
     build_terrains()

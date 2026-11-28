@@ -22,6 +22,8 @@ const K_PIT := 8
 const K_TALL := 16
 const K_WALL := 32
 const K_ROCK := 64
+## 건물 (마을 집·부서진 집 조각·연구소 건물): 한 채를 스프라이트 하나로 그린다
+const K_BLDG := 128
 ## 조각 둘레로 더 읽어 두는 칸 (숲 깊이·이웃 확인용)
 const PAD := 2
 
@@ -38,6 +40,8 @@ var _sprites: Dictionary = {}
 var _pools: Dictionary = {}
 var _crown_depths: int = 1
 var _crown_shapes: int = 1
+var _house_variants: int = 1
+var _house_cells: Vector2i = Vector2i(7, 5)
 ## 층: 땅(장식·그림자) / 나무(줄 순서) / 앞 층(넘친 수관)
 var _ground: Node2D
 var _trees: Node2D
@@ -107,6 +111,9 @@ func _ready() -> void:
 	_pools = meta.get("decor_pools", {})
 	_crown_depths = int(meta.get("crown_depths", 1))
 	_crown_shapes = int(meta.get("crown_shapes", 1))
+	_house_variants = int(meta.get("house_variants", 1))
+	var hc: Array = meta.get("house_cells", [7, 5])
+	_house_cells = Vector2i(int(hc[0]), int(hc[1]))
 	_set_index = PackedByteArray()
 	_set_index.resize(map.width * map.height)
 	_set_index.fill(255)
@@ -171,6 +178,8 @@ func _set_kind_of(idx: int) -> int:
 			k |= K_TALL
 		if String(meta.get("decor", "")) == "rock":
 			k |= K_ROCK
+		if String(meta.get("art", "")) in ["house", "lab_building"]:
+			k |= K_BLDG
 		_set_kind.append(k)
 		_set_decor.append(String(meta.get("decor", "")))
 	return _set_kind[idx]
@@ -186,7 +195,7 @@ func _kind_now(cell: Vector2i) -> int:
 	var ch := row.unicode_at(cell.x) if cell.x < row.length() else 32
 	var k := 0
 	if ch == 35:           # '#'
-		k = K_WALL | (sk & (K_TREE | K_BUSH | K_ROCK))
+		k = K_WALL | (sk & (K_TREE | K_BUSH | K_ROCK | K_BLDG))
 	elif ch == 126:        # '~'
 		k = K_PIT
 	elif ch != 32:         # ' ' 은 지도 밖
@@ -226,6 +235,48 @@ func is_tree(cell: Vector2i) -> bool:
 func has_plant_art(cell: Vector2i) -> bool:
 	var a := _art_at(cell)
 	return a == "tree" or a == "bush"
+
+
+## 그 칸이 건물 벽인지 (조각 밖도 바로 읽는다)
+func _is_bldg(cell: Vector2i) -> bool:
+	return _kind_now(cell) & K_BLDG != 0
+
+
+## 건물 칸이 든 네모 (왼쪽 위 칸, 크기). 줄을 따라 왼쪽 끝 → 그 열의 아래 끝 → 오른쪽 끝 → 위 끝
+func _bldg_rect(cell: Vector2i) -> Rect2i:
+	var x0 := cell.x
+	var n := 0
+	while n < 64 and _is_bldg(Vector2i(x0 - 1, cell.y)):
+		x0 -= 1
+		n += 1
+	var y1 := cell.y
+	while n < 128 and _is_bldg(Vector2i(x0, y1 + 1)):
+		y1 += 1
+		n += 1
+	var x1 := x0
+	while n < 192 and _is_bldg(Vector2i(x1 + 1, y1)):
+		x1 += 1
+		n += 1
+	var y0 := y1
+	while n < 256 and _is_bldg(Vector2i(x0, y0 - 1)):
+		y0 -= 1
+		n += 1
+	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+
+## 건물 한 채의 그림 이름 ("" = 온전한 건물이 아님 → 부서진 조각)
+func _bldg_sprite(cell: Vector2i, rect: Rect2i) -> String:
+	var art := _art_at(cell)
+	if art == "lab_building":
+		return "lab_building"
+	if art == "house" and rect.size == _house_cells:
+		return "house_%d" % (LevelBuilder.cell_hash(rect.position, 61) % maxi(_house_variants, 1))
+	return ""
+
+
+## 건물 그림을 그릴 칸인지: 그 건물의 왼쪽 아래 칸 (아래·왼쪽이 건물이 아님)
+func _bldg_anchor(d: ChunkData, cell: Vector2i) -> bool:
+	return d.k(cell + Vector2i.DOWN) & K_BLDG == 0 and d.k(cell + Vector2i.LEFT) & K_BLDG == 0
 
 
 ## 숲 깊이: 0 가장자리(네 이웃 중 나무 아닌 곳이 있음) · 1 안쪽 · 2 깊은 안쪽(둘레 2칸이 전부 나무)
@@ -387,6 +438,12 @@ func draw_chunk(ci: Chunk, coord: Vector2i, kind: int) -> void:
 				Pass.TREES:
 					_draw_tree_cell(ci, d, cell, k)
 				Pass.OVER:
+					if k & K_BLDG and _bldg_anchor(d, cell):
+						# 건물 위로 솟은 굴뚝·안테나를 플레이어 앞에 한 번 더 (건물 뒤에 선 사람을 가린다)
+						var r := _bldg_rect(cell)
+						var name := _bldg_sprite(cell, r)
+						if not name.is_empty():
+							_put_top(ci, name, Vector2(r.position * LevelMap.TILE_SIZE), float(r.position.y * LevelMap.TILE_SIZE))
 					# 위 칸에 사람이 설 수 있는 나무만: 위로 넘친 수관을 플레이어 앞에 한 번 더
 					if k & K_TREE and d.k(cell + Vector2i.UP) & K_FLOOR:
 						var parts := tree_parts(cell, _depth(d, cell))
@@ -416,6 +473,12 @@ func _draw_ground_cell(ci: CanvasItem, d: ChunkData, cell: Vector2i, k: int) -> 
 		_draw_decor(ci, d, cell, origin)
 	elif k & K_PIT:
 		_draw_water_decor(ci, d, cell, origin)
+	elif k & K_BLDG:
+		if _bldg_anchor(d, cell):
+			var r := _bldg_rect(cell)
+			var name := _bldg_sprite(cell, r)
+			if not name.is_empty():
+				_put(ci, "lab_shadow" if name == "lab_building" else "house_shadow", Vector2(r.position * t), shadow)
 	elif k & K_TREE:
 		var parts := tree_parts(cell, 0)
 		_put(ci, "shadow_tree", (parts[0] as Vector2) + art.tree_shadow_offset, shadow)
@@ -489,6 +552,16 @@ func _draw_water_decor(ci: CanvasItem, d: ChunkData, cell: Vector2i, origin: Vec
 
 func _draw_tree_cell(ci: CanvasItem, d: ChunkData, cell: Vector2i, k: int) -> void:
 	var t := LevelMap.TILE_SIZE
+	if k & K_BLDG:
+		var r := _bldg_rect(cell)
+		var name := _bldg_sprite(cell, r)
+		if name.is_empty():
+			# 부서진 집 조각: 칸마다 부러진 벽 그루터기
+			_put(ci, "ruin_%d" % (LevelBuilder.cell_hash(cell, 62) % 3), Vector2(cell.x * t + 8, cell.y * t + 15))
+		elif _bldg_anchor(d, cell):
+			# 온전한 건물: 왼쪽 아래 칸 차례에 한 채를 통째로 (위쪽 줄의 나무보다 앞에, 아래 줄의 나무보다 뒤에)
+			_put(ci, name, Vector2(r.position * t))
+		return
 	if k & K_TREE:
 		var parts := tree_parts(cell, _depth(d, cell))
 		_put(ci, parts[1], parts[0])
