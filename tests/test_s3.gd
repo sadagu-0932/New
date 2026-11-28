@@ -111,7 +111,7 @@ func _p() -> Player:
 func test_start_inventory() -> void:
 	var inv := Story.inventory
 	check(inv.weapon_id == "lab_gun" and inv.armor_id("armor") == "lab_suit" and inv.armor_id("helmet") == "" and inv.armor_id("pants") == "", "시작 장착: 시험용 마석총 + 실험체 도포")
-	check(inv.owned_skills.size() == 5, "스킬 5종을 처음부터 전부 보유")
+	check(inv.owned_skills == (["shockwave"] as Array[String]), "처음엔 스킬 하나(충격파)만 보유 %s" % [inv.owned_skills])
 	check(inv.skill_ids[0] == DB.game_config.default_skill_id and _p().skill.data.id == inv.skill_ids[0], "Q 에는 기본 스킬")
 	check(not inv.skill2_unlocked() and _p().skill2 == null, "스킬2(F) 칸은 프롤로그가 끝나기 전엔 잠김")
 	var p := _p()
@@ -121,6 +121,13 @@ func test_start_inventory() -> void:
 	for id: String in ["heavy_gun", "rapid_gun", "plated_coat", "light_wrap", "lab_memo"]:
 		inv.add(id)
 	inv.add("mana_shard", 3)
+	# 나머지 스킬은 상자에서 얻는 스킬 아이템으로 익힌다 (소지품에는 남지 않는다)
+	for sid: String in ["blink", "absorb", "decoy", "mark"]:
+		inv.add("skill_%s" % sid)
+	check(inv.owned_skills.size() == 5 and not inv.has("skill_blink"), "스킬 아이템을 얻으면 바로 익힘 (소지품에는 안 남음)")
+	check(inv.skill_ids[0] == DB.game_config.default_skill_id and inv.skill_ids[1] == "", "칸이 차 있거나 잠겨 있으면 새 스킬은 보유 목록에만")
+	inv.add("skill_blink")
+	check(inv.owned_skills.count("blink") == 1, "이미 익힌 스킬은 다시 익히지 않음")
 
 
 func test_weapon_swap() -> void:

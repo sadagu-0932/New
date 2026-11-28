@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "skill_decoy"
+display_name = "스킬: 미끼 분신"
+description = "얻으면 바로 익힌다. 분신을 두어 적의 시선을 끈다."
+category = 8
+icon = &"skill_decoy"
+order = 3
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""
+skill_id = "decoy"

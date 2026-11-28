@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "skill_mark"
+display_name = "스킬: 표식"
+description = "얻으면 바로 익힌다. 적에게 표식을 남겨 받는 피해를 늘린다."
+category = 8
+icon = &"skill_mark"
+order = 4
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""
+skill_id = "mark"

@@ -47,7 +47,11 @@ func has(id: String) -> bool:
 
 
 func add(id: String, amount: int = 1) -> void:
-	if amount <= 0 or DB.item(id) == null:
+	var item := DB.item(id)
+	if amount <= 0 or item == null:
+		return
+	if item.category == ItemData.Category.SKILL:
+		learn_skill(item.skill_id)
 		return
 	items[id] = count(id) + amount
 	Events.inventory_changed.emit()
@@ -189,6 +193,21 @@ func equip(id: String) -> bool:
 				armor_ids[free] = id
 		_:
 			return false
+	Events.inventory_changed.emit()
+	Events.loadout_changed.emit()
+	return true
+
+
+## 스킬을 익힌다 (상자 등에서 얻은 스킬 아이템): 보유 스킬에 넣고, 빈 스킬 칸(Q, 열렸으면 F)이 있으면 바로 지정한다.
+## 새로 익혔으면 true
+func learn_skill(skill_id: String) -> bool:
+	if skill_id.is_empty() or owned_skills.has(skill_id) or DB.find_skill(skill_id) == null:
+		return false
+	owned_skills.append(skill_id)
+	if skill_ids[SLOT_Q].is_empty():
+		skill_ids[SLOT_Q] = skill_id
+	elif skill_ids[SLOT_F].is_empty() and skill2_unlocked():
+		skill_ids[SLOT_F] = skill_id
 	Events.inventory_changed.emit()
 	Events.loadout_changed.emit()
 	return true

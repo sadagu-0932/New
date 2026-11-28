@@ -90,9 +90,10 @@ WAYSTONES = {
 }
 TRAIL_TOWER = dict(id="boss_gate", name="골렘 터 앞 탑")
 # 상자에 든 것 ('$' 마다 하나, 맵에서 읽는 순서). "아이템 id" 또는 "id*개수" 를 쉼표로 (열기 전에는 보이지 않는다)
+# 스킬은 처음엔 충격파 하나 — 나머지 넷은 상자에서 찾는다 (연구소에 하나, 광산촌에 하나, 바깥에 둘)
 PICKUPS = {
-    "lab": ["lab_memo,heal_vial", "bp_rapid_gun,ammo_cell"],
-    "village": ["bp_light_wrap,heal_vial", "passive_vitality", "bp_miner_cap,wood*3"],
+    "lab": ["lab_memo,heal_vial", "skill_blink,ammo_cell"],
+    "village": ["bp_rapid_gun,heal_vial", "skill_absorb", "passive_vitality,bp_miner_cap"],
 }
 SIGNS = {
     "lab": ["실험동 B · 격리 구역\n출입 금지"],

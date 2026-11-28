@@ -200,13 +200,13 @@
       "item": "bp_hard_core,heal_vial"
     },
     {
-      "item": "heal_vial*2"
+      "item": "skill_decoy,heal_vial"
     },
     {
-      "item": "ammo_cell*2"
+      "item": "skill_mark,ammo_cell"
     },
     {
-      "item": "scrap*3,mana_shard"
+      "item": "bp_light_wrap,wood*2"
     },
     {
       "item": "heal_vial,ammo_cell"

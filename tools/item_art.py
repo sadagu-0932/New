@@ -347,8 +347,28 @@ def collectible(kind: str) -> Canvas:
     return cv
 
 
+def skill_item_icons() -> list[tuple[str, Canvas]]:
+    """스킬 아이템 아이콘 = 그 스킬의 아이콘 그림 (sprite_gen 이 먼저 만든 skill_icons 시트에서 읽어 팔레트 색으로 되돌린다)."""
+    import json
+    from PIL import Image
+    meta = json.loads((sg.OUT / "skill_icons.json").read_text(encoding="utf-8"))
+    img = Image.open(sg.OUT / "skill_icons.png").convert("RGBA")
+    index = {rgb: i for i, rgb in enumerate(sg.PAL_RGB)}
+    out = []
+    for sid in ("blink", "absorb", "decoy", "mark", "shockwave"):
+        row = meta["animations"][sid]["row"]
+        cv = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                r, g, b, a = img.getpixel((x, row * 16 + y))
+                if a:
+                    cv.px[y][x] = index[(r, g, b)]
+        out.append((f"skill_{sid}", cv))
+    return out
+
+
 def extra_icons() -> list[tuple[str, Canvas]]:
-    out: list[tuple[str, Canvas]] = []
+    out: list[tuple[str, Canvas]] = skill_item_icons()
     for kind in ("gun", "armor", "helmet", "pants"):
         out.append((f"bp_{kind}", blueprint(kind)))
     for name, sym in PASSIVE_SYMBOLS.items():

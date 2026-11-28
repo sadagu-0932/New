@@ -129,6 +129,7 @@ func test_manual_save_and_load() -> void:
 	await step(3)
 	p.health.current = 3
 	p.ammo.set_current(7)
+	Story.inventory.add("skill_blink")
 	Story.inventory.set_skill(Inventory.SLOT_Q, "blink")
 	Story.set_flag("test_flag")
 	var where := p.global_position

@@ -591,10 +591,10 @@ CLIFF = 8
 
 
 def slab_texture(seed: int) -> list[list[int]]:
-    """64x64 이어지는 돌 판 무늬: 판 번호(0..) / -1 = 금. 판은 12px 안팎의 불규칙한 다각형 (보로노이)."""
+    """64x64 이어지는 돌 판 무늬: 판 번호(0..) / -1 = 금. 판은 16px 안팎의 불규칙한 다각형 (보로노이)."""
     rr = random.Random(seed)
     S = 64
-    pts = [(rr.uniform(0, S), rr.uniform(0, S)) for _ in range(30)]
+    pts = [(rr.uniform(0, S), rr.uniform(0, S)) for _ in range(16)]
     out = [[0] * S for _ in range(S)]
     for y in range(S):
         for x in range(S):
@@ -650,19 +650,17 @@ def rock_painter_factory():
         k = at(tx, ty)
         m = moss[ty][tx]
         if k < 0:
-            # 금: 이끼 낀 자리는 초록
-            return "moss" if m > 0.55 else "shadow"
-        # 판 가장자리 명암 (빛은 왼쪽 위): 금이 왼쪽·위에 있으면 밝은 모서리, 오른쪽·아래면 그늘
-        if at(tx - 1, ty) < 0 or at(tx, ty - 1) < 0:
-            return "stone_light" if m < 0.7 else "green"
-        if at(tx + 1, ty) < 0 or at(tx, ty + 1) < 0:
-            return "stone_dark"
-        # 판마다 바탕이 조금씩 다르다: 대부분 돌 · 이끼 덮인 판 · 밝은 판
-        tone = (k * 37) % 9
-        if tone == 0 or (tone == 1 and m > 0.5):
+            # 금: 짙은 돌색 (그림자색은 너무 진해 산만했다), 이끼 낀 자리는 초록
+            return "moss" if m > 0.62 else "stone_dark"
+        # 판 가장자리 명암은 잔잔하게: 금 바로 아래 한 줄만 밝게 (빛은 위에서)
+        if at(tx, ty - 1) < 0 and m < 0.7:
+            return "stone_light"
+        # 판마다 바탕이 조금씩 다르다: 대부분 돌 · 드물게 이끼 덮인 판 · 밝은 판
+        tone = (k * 37) % 11
+        if tone == 0:
             return "moss" if rr.random() < 0.8 else "green"
         if tone == 2:
-            return "stone_light" if rr.random() < 0.35 else "stone"
+            return "stone_light" if rr.random() < 0.25 else "stone"
         return "stone"
     return paint
 
@@ -854,7 +852,8 @@ def build_world_tilesets() -> None:
 def build_terrains() -> None:
     build_dual("terrain_water", water_painter_factory(), variants=3, wiggle=0.6, seed=1, slices=4)
     build_dual("terrain_path", dirt_painter("dirt", "brown", "sand", "stone_light", "brown", seed=2), seed=2, slices=4)
-    build_dual("terrain_trail", dirt_painter("brown", "brown_dark", "dirt", "orange", "brown_dark", seed=3), seed=3, slices=4)
+    # 쓰러진 나무 길: 짓밟힌 진흙 + 드문 잎 조각 (주황 점은 불씨처럼 보여 뺐다, 사용자 확인)
+    build_dual("terrain_trail", dirt_painter("brown", "brown_dark", "dirt", "moss", "brown_dark", seed=3), seed=3, slices=4)
     build_dual("terrain_village", dirt_painter("dirt", "brown", "tan", "stone", "brown", seed=4), seed=4, slices=4)
     build_dual("terrain_rock", rock_painter_factory(), variants=2, wiggle=0.45, seed=5, slices=4)
     build_dual("terrain_railbed", dirt_painter("stone_dark", "shadow", "stone", "brown", "stone_dark", seed=7),

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "skill_absorb"
+display_name = "스킬: 흡수 장막"
+description = "얻으면 바로 익힌다. 잠깐 앞쪽 탄을 흡수해 탄약으로 바꾼다."
+category = 8
+icon = &"skill_absorb"
+order = 2
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = ""
+skill_id = "absorb"

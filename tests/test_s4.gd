@@ -288,7 +288,7 @@ func test_pickups() -> void:
 	var gun_chest: Chest = null
 	var memo_chest: Chest = null
 	for n in _props(Chest):
-		if (n as Chest).contents.contains("bp_rapid_gun"):
+		if (n as Chest).contents.contains("skill_blink"):
 			gun_chest = n
 		elif (n as Chest).contents.contains("lab_memo"):
 			memo_chest = n
@@ -296,16 +296,18 @@ func test_pickups() -> void:
 	check(_props(ItemPickup).is_empty(), "땅에 그냥 놓인 획득물은 없음 (전부 상자)")
 	_p().teleport(gun_chest.global_position + Vector2(0, 12))
 	await step(3)
-	check(gun_chest._prompt.visible and gun_chest._prompt.text.contains("열기") and not gun_chest._prompt.text.contains("설계도"),
+	check(gun_chest._prompt.visible and gun_chest._prompt.text.contains("열기") and not gun_chest._prompt.text.contains("스킬"),
 		"가까이 가면 '열기' 표시 (든 것의 이름은 안 보임): %s" % gun_chest._prompt.text)
 	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
 	await step(2)
-	check(gun_chest.is_opened() and Story.inventory.has("bp_rapid_gun") and Story.inventory.has("ammo_cell"), "E 로 열면 든 것이 인벤토리에 들어감")
+	check(gun_chest.is_opened() and Story.inventory.owned_skills.has("blink") and Story.inventory.has("ammo_cell"),
+		"E 로 열면 든 것이 인벤토리에 들어감 (연구소 상자의 스킬은 바로 익힘)")
+	check(Story.inventory.skill_ids[Inventory.SLOT_F] == "blink", "빈 F 칸이 있으면 새로 익힌 스킬이 바로 들어감")
 	var popups: Array[String] = []
 	for n in _lv().effects.get_children():
 		if n is FloatText:
 			popups.append((n as FloatText)._label.text)
-	check(popups.any(func(t: String) -> bool: return t.contains(DB.item("bp_rapid_gun").display_name)), "머리 위에 획득 알림 %s" % [popups])
+	check(popups.any(func(t: String) -> bool: return t.contains(DB.item("skill_blink").display_name)), "머리 위에 획득 알림 %s" % [popups])
 	memo_chest.open()
 	await step(3)
 	await get_tree().process_frame

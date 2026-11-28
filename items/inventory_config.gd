@@ -15,7 +15,7 @@ extends Resource
 @export var artifact_slots: Array[String] = []
 ## 빈 아티팩트 칸에 흐리게 놓을 그림 (items 시트의 애니메이션 이름)
 @export var artifact_slot_icon: String = ""
-## 처음부터 보유한 스킬 id
+## 처음부터 보유한 스킬 id (나머지는 상자에서 스킬 아이템으로 찾는다)
 @export var start_skills: Array[String] = []
 ## 처음에 Q 에 지정된 스킬 ("" = game_config 의 default_skill_id)
 @export var start_skill_q: String = ""

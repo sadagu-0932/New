@@ -5,7 +5,7 @@ extends Resource
 ## WEAPON 무기 · ARMOR 갑옷류 · CONSUMABLE 소모품 · MATERIAL 재료·수집품 · DOCUMENT 자료
 ## PASSIVE 패시브(가지고만 있어도 늘 적용) · ARTIFACT 아티팩트(아티팩트 칸에 껴야 적용) · BLUEPRINT 설계도(재료로 장비를 만든다)
 ## (저장 파일·data 가 번호로 기억하므로 순서를 바꾸지 말고 뒤에만 붙인다)
-enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT, PASSIVE, ARTIFACT, BLUEPRINT }
+enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT, PASSIVE, ARTIFACT, BLUEPRINT, SKILL }
 
 @export var id: String = ""
 @export var display_name: String = ""
@@ -28,6 +28,8 @@ enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT, PASSIVE, ARTIFACT
 ## 설계도: 만들어지는 아이템 id · 드는 재료 (아이템 id → 개수). 설계도는 써도 없어지지 않는다
 @export var craft_output: String = ""
 @export var craft_cost: Dictionary = {}
+## 스킬: 익히게 되는 스킬 id (data/skills 의 id)
+@export var skill_id: String = ""
 
 
 func is_equipment() -> bool:
