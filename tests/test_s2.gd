@@ -225,20 +225,23 @@ func test_menus() -> void:
 	main.pause_menu.activate(StoryPauseMenu.Item.RESUME)
 	check(not get_tree().paused and not main.pause_menu.is_showing(), "계속하기")
 	main.run.set_paused(true)
-	# 조작 방식: 누를 때마다 자동 → 터치 → 키보드 (터치 버튼이 바로 붙고 떨어진다)
+	# 설정 창의 조작 방식: 누를 때마다 자동 → 터치 → 키보드 (터치 버튼이 바로 붙고 떨어진다)
 	var mode_before := Settings.touch_mode
 	Settings.set_touch_mode("auto")
-	main.pause_menu.activate(StoryPauseMenu.Item.CONTROLS)
+	main.pause_menu.activate(StoryPauseMenu.Item.SETTINGS)
+	var panel: SettingsPanel = main.pause_menu.settings_panel
+	panel.activate(panel.row_controls())
 	await get_tree().process_frame
 	var has_mouse_shoot := InputMap.action_get_events(&"shoot").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
 	check(Settings.touch_mode == "touch" and TouchControls.instance != null and not has_mouse_shoot
-		and main.pause_menu.item_text(StoryPauseMenu.Item.CONTROLS).contains("터치"), "조작 → 터치: 터치 버튼이 나옴")
-	main.pause_menu.activate(StoryPauseMenu.Item.CONTROLS)
+		and panel.row_text(panel.row_controls()).contains("터치"), "설정의 조작 → 터치: 터치 버튼이 나옴")
+	panel.activate(panel.row_controls())
 	await get_tree().process_frame
 	has_mouse_shoot = InputMap.action_get_events(&"shoot").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
 	check(Settings.touch_mode == "keyboard" and TouchControls.instance == null and has_mouse_shoot, "조작 → 키보드: 터치 버튼이 사라지고 마우스 사격이 돌아옴")
-	main.pause_menu.activate(StoryPauseMenu.Item.CONTROLS)
-	check(Settings.touch_mode == "auto" and main.pause_menu.item_text(StoryPauseMenu.Item.CONTROLS).contains("자동 (키보드)"), "조작 → 자동 (PC 는 키보드)")
+	panel.activate(panel.row_controls())
+	check(Settings.touch_mode == "auto" and panel.row_text(panel.row_controls()).contains("자동 (키보드)"), "조작 → 자동 (PC 는 키보드)")
+	panel.close()
 	Settings.set_touch_mode(mode_before)
 	main.pause_menu.activate(StoryPauseMenu.Item.TITLE)
 	await get_tree().process_frame

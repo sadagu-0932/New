@@ -1,6 +1,7 @@
 class_name SettingsPanel
 extends CanvasLayer
-## 설정 창: 소리 슬라이더(마스터 + 소리 종류별) / 키 설정 / 돌아가기.
+## 설정 창: 소리 슬라이더(마스터 + 소리 종류별) / 조작 방식 / 키 설정 / 돌아가기.
+## 조작 방식 = 누르거나 ←→ 로 자동 → 터치 → 키보드 (자동: 폰·태블릿·아이패드·터치 화면 크롬북이면 터치 버튼)
 ## 타이틀의 "설정", 일시정지 메뉴의 "설정" 에서 연다.
 ## ↑↓ 고르기 · 소리 줄에서 ←→ 로 크기 · Enter·클릭 고르기 · Esc 닫기
 ## 슬라이더는 마우스로 누르거나 끌기 · 휠로도 바꾼다. 값은 Settings 가 저장한다.
@@ -12,11 +13,11 @@ const COLOR_DISABLED := Color(1, 1, 1, 0.35)
 const COLOR_BOX := Color(0.12, 0.11, 0.16)
 const COLOR_BOX_RIM := Color(0.45, 0.42, 0.5)
 ## 창 상자 (320x180 화면 기준)
-const BOX := Rect2(84, 12, 152, 140)
+const BOX := Rect2(84, 8, 152, 152)
 ## 소리 슬라이더 묶음 위치 (상자 안)
-const SLIDERS_POS := Vector2(95, 43)
-## 소리 아래 메뉴 줄 (키 설정 · 돌아가기)
-const MENU_ROWS: Array[String] = ["키 설정", "돌아가기"]
+const SLIDERS_POS := Vector2(95, 39)
+## 소리 아래 메뉴 줄 (조작 방식 · 키 설정 · 돌아가기). 조작 줄의 글은 row_text 가 만든다
+const MENU_ROWS: Array[String] = ["조작", "키 설정", "돌아가기"]
 const MENU_ROW_HEIGHT := 14.0
 
 var is_open: bool = false
@@ -90,7 +91,7 @@ func _ready() -> void:
 		label.mouse_entered.connect(_select.bind(row))
 		_root.add_child(label)
 		_menu_labels.append(label)
-	var help := UiText.make_label("↑↓ 고르기 · ←→ 소리 크기 · Esc 닫기")
+	var help := UiText.make_label("↑↓ 고르기 · ←→ 바꾸기 · Esc 닫기")
 	help.position = Vector2(0, BOX.end.y + 4)
 	help.size = Vector2(320, 12)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -102,14 +103,38 @@ func _ready() -> void:
 	_root.visible = false
 
 
+## 조작 방식 줄 번호
+func row_controls() -> int:
+	return sliders.row_count()
+
+
 ## 키 설정 줄 번호
 func row_keys() -> int:
-	return sliders.row_count()
+	return sliders.row_count() + 1
 
 
 ## 돌아가기 줄 번호
 func row_back() -> int:
-	return sliders.row_count() + 1
+	return sliders.row_count() + 2
+
+
+## 메뉴 줄의 글 (조작 줄은 지금 방식: 자동이면 지금 쓰는 쪽을 괄호로)
+func row_text(i: int) -> String:
+	if i != row_controls():
+		return MENU_ROWS[i - sliders.row_count()]
+	var names := DB.touch.control_mode_names
+	var name := String(names.get(Settings.touch_mode, Settings.touch_mode))
+	if Settings.touch_mode == "auto":
+		name += " (%s)" % String(names.get("touch" if TouchControls.is_enabled() else "keyboard", ""))
+	return DB.touch.text_control_mode % name
+
+
+## 조작 방식을 다음(step 1)·앞(-1) 것으로
+func cycle_controls(step: int) -> void:
+	var modes := Settings.TOUCH_MODES
+	Settings.set_touch_mode(modes[posmod(modes.find(Settings.touch_mode) + step, modes.size())])
+	Audio.play("ui_move")
+	_refresh()
 
 
 func row_count() -> int:
@@ -147,7 +172,8 @@ func _refresh() -> void:
 		elif row == selected:
 			color = COLOR_SELECTED
 		_menu_labels[i].add_theme_color_override(&"font_color", color)
-		_menu_labels[i].text = ("> %s <" % MENU_ROWS[i]) if row == selected else MENU_ROWS[i]
+		var text := row_text(row)
+		_menu_labels[i].text = ("> %s <" % text) if row == selected else text
 
 
 func _select(i: int) -> void:
@@ -170,7 +196,9 @@ func _move(step: int) -> void:
 func activate(i: int) -> void:
 	if not is_open or not _is_enabled(i):
 		return
-	if i == row_keys():
+	if i == row_controls():
+		cycle_controls(1)
+	elif i == row_keys():
 		Audio.play("ui_confirm")
 		key_panel.open()
 	elif i == row_back():
@@ -196,6 +224,10 @@ func _input(event: InputEvent) -> void:
 		sliders.step(-1, selected)
 	elif on_slider and (event.is_action_pressed(&"ui_right", true) or event.is_action_pressed(&"move_right", true)):
 		sliders.step(1, selected)
+	elif selected == row_controls() and (event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"move_left")):
+		cycle_controls(-1)
+	elif selected == row_controls() and (event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"move_right")):
+		cycle_controls(1)
 	elif event.is_action_released(&"menu_confirm"):
 		activate(selected)
 
