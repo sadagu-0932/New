@@ -300,8 +300,12 @@ func test_wake_in_lab() -> void:
 	await step(2)
 	# 부서진 벽(E)으로 걸어 나가면 화면이 어두워졌다가 바깥 마당의 연구소 문 앞에서 밝아진다
 	var lv := _lv()
-	_p().teleport(LevelMap.cell_center(lab.landmark("exit") + Vector2i.LEFT))
-	input.push(Vector2.RIGHT, 6)
+	# 출입구 칸에 서면 "E 나가기" — 서 있기만 해서는 나가지 않고, E 를 눌러야 나간다
+	_p().teleport(LevelMap.cell_center(lab.landmark("exit")))
+	await step(10)
+	var exit_node: AreaExit = _props(AreaExit)[0]
+	check(_lv() == lv and exit_node._prompt.visible and exit_node._prompt.text.contains("나가기"), "출입구에 서면 '나가기' 표시 (서 있기만 해서는 안 나감)")
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
 	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == world, 120)
 	_scripted()
 	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
@@ -573,8 +577,9 @@ func test_house_interior() -> void:
 	check(MapPanel.world() == world, "건물 안에서 여는 지도는 바깥 세상 지도")
 	# 아래 출입구(E)로 걸어 나가면 바깥 — 그 집 문 바로 아래
 	lv = _lv()
+	# 바깥 쪽(아래)으로 잠깐 밀어도 나간다 (바깥 쪽 가장자리는 막혀 있어 빈 곳으로 걸어 나가지 않음)
 	_p().teleport(LevelMap.cell_center(inside.landmark("exit") + Vector2i.UP))
-	input.push(Vector2.DOWN, 6)
+	input.push(Vector2.DOWN, 30)
 	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == world, 120)
 	_scripted()
 	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)

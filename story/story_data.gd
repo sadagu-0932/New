@@ -51,6 +51,8 @@ extends Resource
 @export var door_reach_px: float = 0.0
 @export var door_push_ticks: int = 0
 @export var text_enter_door: String = ""
+## 건물 안 출입구 앞에 뜨는 글 (%s = 상호작용 키). 출입구 칸에서 E 를 누르거나 바깥 쪽으로 잠깐 밀면 나간다
+@export var text_exit_door: String = ""
 ## 건물에 들어가고 나올 때 화면이 어두워지는 시간 · 다시 밝아지는 시간 (초)
 @export var door_fade_out_seconds: float = 0.0
 @export var door_fade_in_seconds: float = 0.0

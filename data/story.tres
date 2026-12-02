@@ -106,6 +106,7 @@ talk_radius = 22.0
 door_reach_px = 10.0
 door_push_ticks = 8
 text_enter_door = "%s 들어가기"
+text_exit_door = "%s 나가기"
 door_fade_out_seconds = 0.25
 door_fade_in_seconds = 0.3
 exit_light_color = Color(1, 0.86, 0.6, 0.22)
