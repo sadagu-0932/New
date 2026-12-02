@@ -1,7 +1,7 @@
 class_name TouchControls
 extends CanvasLayer
-## 터치 조작: 안드로이드 APK(기능 태그 "touch_controls"), 그리고 웹 버전을 폰·태블릿 브라우저로 열었을 때.
-## PC(Windows·리눅스)와 PC 브라우저의 웹 버전에는 나오지 않는다.
+## 터치 조작: 안드로이드 APK(기능 태그 "touch_controls"), 그리고 웹 버전을 폰·태블릿·터치 화면 크롬북 브라우저로 열었을 때.
+## PC(Windows·리눅스)와 PC 브라우저의 웹 버전에는 나오지 않는다. 스토리판은 일시정지 메뉴의 "조작"으로 직접 켜고 끌 수 있다.
 ##
 ## - 왼쪽 조이스틱: 이동 (메뉴에서는 방향 선택)
 ## - 오른쪽 조이스틱: 끌어서 조준, 끝까지 밀면 그 방향으로 사격 (밀고 있으면 연사)
@@ -18,6 +18,8 @@ const FEATURE := "touch_controls"
 const MOVE_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 const ACTION_BUTTONS: Array = [[&"melee", "근접"], [&"dodge", "회피"], [&"skill", "스킬1"], [&"interact", "사용"], [&"skill2", "스킬2"]]
 const TOP_BUTTONS: Array = [[&"pause", "멈춤"], [&"restart", "재시작"], [&"skill_menu", "설정"]]
+## 스토리판의 위쪽 작은 버튼: 재시작이 없고, Tab(skill_menu) 자리는 인벤토리, 지도 버튼이 있다
+const STORY_TOP_BUTTONS: Array = [[&"pause", "멈춤"], [&"skill_menu", "가방"], [&"map", "지도"]]
 const MENU_BUTTONS: Array = [[&"menu_confirm", "확인"], [&"pause", "뒤로"]]
 ## 일시정지 화면에서만 나오는 버튼 (버튼 위치 바꾸기 열기)
 const PAUSE_BUTTON: Array = [&"open_settings", "배치"]
@@ -62,11 +64,37 @@ var _edit_help: Label
 static func is_enabled() -> bool:
 	if force_enabled or OS.has_feature(FEATURE):
 		return true
+	# 사용자가 고른 조작 방식 (일시정지 메뉴의 "조작")
+	if Settings.touch_mode == "touch":
+		return true
+	if Settings.touch_mode == "keyboard":
+		return false
+	return is_touch_device()
+
+
+## 기기를 보고 터치 기기인지 (조작 방식 "자동" 일 때)
+static func is_touch_device() -> bool:
 	# 웹 버전을 스마트폰·태블릿 브라우저로 열었을 때 (안드로이드·아이폰)
 	if OS.has_feature("web_android") or OS.has_feature("web_ios"):
 		return true
 	# 아이패드 사파리는 맥으로 보고하므로, 맥 + 터치 화면이면 아이패드로 본다
-	return OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available():
+		return true
+	return is_chromebook()
+
+
+static var _chromebook: int = -1
+
+
+## 터치 화면이 있는 크롬북의 웹 브라우저인지 (사용자 에이전트에 "CrOS")
+static func is_chromebook() -> bool:
+	if _chromebook < 0:
+		_chromebook = 0
+		if OS.has_feature("web") and DisplayServer.is_touchscreen_available():
+			var ua: Variant = JavaScriptBridge.eval("navigator.userAgent", true)
+			if ua is String and (ua as String).contains("CrOS"):
+				_chromebook = 1
+	return _chromebook == 1
 
 
 func _ready() -> void:
@@ -82,8 +110,12 @@ func _ready() -> void:
 	var small_tex := DB.theme.load_texture("touch_button_small")
 	for i in ACTION_BUTTONS.size():
 		_add_button(ACTION_BUTTONS[i], _data.action_button_positions[i], round_tex, _data.action_button_radius, "action")
-	for i in TOP_BUTTONS.size():
-		_add_button(TOP_BUTTONS[i], _data.top_button_positions[i], small_tex, 0.0, "top")
+	# 스토리판은 오른쪽 위에 알림이 뜨므로 버튼을 가운데 쪽에 둔다
+	var story := Game.is_story_mode()
+	var tops: Array = STORY_TOP_BUTTONS if story else TOP_BUTTONS
+	var top_pos: Array[Vector2] = _data.story_top_button_positions if story else _data.top_button_positions
+	for i in tops.size():
+		_add_button(tops[i], top_pos[i], small_tex, 0.0, "top")
 	for i in MENU_BUTTONS.size():
 		_add_button(MENU_BUTTONS[i], _data.menu_button_positions[i], small_tex, 0.0, "menu")
 	_add_button(PAUSE_BUTTON, _data.pause_button_position, small_tex, 0.0, "pause")

@@ -54,8 +54,9 @@ func _ready() -> void:
 	dialogue_box = DialogueBox.new()
 	add_child(dialogue_box)
 	add_child(Crosshair.new())
-	if TouchControls.is_enabled():
-		add_child(TouchControls.new())
+	_sync_touch_controls()
+	# 일시정지 메뉴의 "조작" 으로 바꾸면 터치 버튼을 바로 붙이거나 뗀다
+	Settings.changed.connect(_sync_touch_controls)
 	pause_menu = StoryPauseMenu.new()
 	pause_menu.resume_requested.connect(func() -> void:
 		if run != null:
@@ -188,6 +189,16 @@ func _build_notice() -> void:
 	_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_notice_layer.add_child(_notice)
 	_notice_layer.visible = false
+
+
+## 터치 조작 버튼을 지금 조작 방식에 맞춘다
+func _sync_touch_controls() -> void:
+	var want := TouchControls.is_enabled()
+	if want and TouchControls.instance == null:
+		add_child(TouchControls.new())
+	elif not want and TouchControls.instance != null:
+		TouchControls.instance.queue_free()
+		TouchControls.instance = null
 
 
 func _player() -> Player:

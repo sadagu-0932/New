@@ -33,6 +33,8 @@ extends Resource
 @export var action_button_radius: float = 0.0
 ## 위쪽 작은 버튼 위치 (일시정지, 재시작, 스킬 설정 순)
 @export var top_button_positions: Array[Vector2] = []
+## 스토리판의 위쪽 작은 버튼 자리 (멈춤 · 가방 · 지도)
+@export var story_top_button_positions: Array[Vector2] = []
 ## 메뉴용 버튼 위치 (확인, 뒤로 순)
 @export var menu_button_positions: Array[Vector2] = []
 ## 일시정지 화면의 [배치] 버튼 위치
@@ -51,3 +53,6 @@ extends Resource
 @export_group("안내 글 바꾸기")
 ## 안내 글에서 찾을 키보드·마우스 말 → 대신 넣을 터치 버튼 말 (위에서부터 차례로, 긴 말부터)
 @export var text_map: Dictionary = {}
+## 일시정지 메뉴의 조작 방식 줄: "%s" = 방식 이름 (자동이면 지금 쓰는 쪽을 괄호로)
+@export var text_control_mode: String = ""
+@export var control_mode_names: Dictionary = {}

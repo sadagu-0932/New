@@ -19,6 +19,7 @@ menu_direction_threshold = 0.6
 action_button_positions = Array[Vector2]([Vector2(300, 126), Vector2(272, 110), Vector2(300, 96), Vector2(244, 96), Vector2(272, 80)])
 action_button_radius = 14.0
 top_button_positions = Array[Vector2]([Vector2(232, 10), Vector2(266, 10), Vector2(300, 10)])
+story_top_button_positions = Array[Vector2]([Vector2(170, 10), Vector2(204, 10), Vector2(238, 10)])
 menu_button_positions = Array[Vector2]([Vector2(178, 146), Vector2(142, 146)])
 pause_button_position = Vector2(106, 146)
 edit_button_positions = Array[Vector2]([Vector2(178, 96), Vector2(142, 96)])
@@ -46,4 +47,10 @@ text_map = {
 "아무 키나 눌러 시작": "화면을 터치해 시작",
 "K 키 설정": "[배치] 버튼 위치 바꾸기",
 "E 건너뛰기": "[사용] 건너뛰기"
+}
+text_control_mode = "조작: %s"
+control_mode_names = {
+"auto": "자동",
+"touch": "터치",
+"keyboard": "키보드"
 }

@@ -31,6 +31,9 @@ var touch_positions: Dictionary = {}
 var volume: float = -1.0
 ## 소리 종류 → 크기 0~1 (저장한 적 없는 종류는 빠져 있음 → 기본값)
 var category_volumes: Dictionary = {}
+## 조작 방식: "auto" (기기를 보고 정함: 폰·태블릿·아이패드·터치 화면 크롬북은 터치) · "touch" · "keyboard"
+var touch_mode: String = "auto"
+const TOUCH_MODES: Array[String] = ["auto", "touch", "keyboard"]
 
 
 func _ready() -> void:
@@ -59,6 +62,17 @@ func set_category_volume(category: String, value: float) -> void:
 	volume_changed.emit(volume)
 
 
+## 조작 방식 바꾸기 (저장까지). 화면의 터치 버튼은 StoryMain 이 changed 를 보고 붙이거나 뗀다
+func set_touch_mode(mode: String) -> void:
+	if not TOUCH_MODES.has(mode) or mode == touch_mode:
+		return
+	touch_mode = mode
+	save_settings()
+	# 터치 조작은 사격·근접에서 마우스 버튼을 뺀다 → 바꿀 때 키 설정을 처음부터 다시 건다
+	_apply_keys()
+	changed.emit()
+
+
 func load_settings() -> void:
 	if not FileAccess.file_exists(PATH):
 		return
@@ -77,12 +91,15 @@ func load_settings() -> void:
 				var x: Variant = (cv as Dictionary)[id]
 				if x is float or x is int:
 					category_volumes[str(id)] = clampf(float(x), 0.0, 1.0)
+		var tm := str((parsed as Dictionary).get("touch_mode", "auto"))
+		touch_mode = tm if TOUCH_MODES.has(tm) else "auto"
 
 
 func save_settings() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"keys": keys, "touch": touch_positions, "volume": volume, "volumes": category_volumes}))
+		f.store_string(JSON.stringify({"keys": keys, "touch": touch_positions, "volume": volume, "volumes": category_volumes,
+			"touch_mode": touch_mode}))
 
 
 # ---------------------------------------------------------------------------

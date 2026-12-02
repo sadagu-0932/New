@@ -44,9 +44,9 @@ func _ready() -> void:
 	_f_label = UiText.make_label("" if TouchControls.is_enabled() else Settings.key_name(&"skill2"))
 	add_child(_f_label)
 	Settings.changed.connect(func() -> void:
-		if not TouchControls.is_enabled():
-			_q_label.text = Settings.key_name(&"skill")
-			_f_label.text = Settings.key_name(&"skill2"))
+		var touch := TouchControls.is_enabled()
+		_q_label.text = "" if touch else Settings.key_name(&"skill")
+		_f_label.text = "" if touch else Settings.key_name(&"skill2"))
 	_q_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_q_label.position = Vector2(320 - MARGIN.x - 16 - 8, 180 - MARGIN.y - 12)
 	add_child(_q_label)
