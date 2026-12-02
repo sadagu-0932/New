@@ -66,7 +66,7 @@ func open(speaker: String, dialogue_lines: Array) -> void:
 	index = 0
 	_guard = OPEN_GUARD_SECONDS
 	_speaker.text = speaker
-	_text.text = String(lines[0])
+	_text.text = UiText.fill_name(String(lines[0]))
 	_root.visible = true
 	var p := _player()
 	if p != null:
@@ -81,7 +81,7 @@ func advance() -> void:
 	if index >= lines.size():
 		close()
 		return
-	_text.text = String(lines[index])
+	_text.text = UiText.fill_name(String(lines[index]))
 	Audio.play("ui_move")
 
 

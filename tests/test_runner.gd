@@ -27,6 +27,9 @@ func _ready() -> void:
 	# 테스트가 실제 저장 파일을 건드리지 않게
 	StorySave.dir_override = "user://test_saves"
 	StorySave.clear_all()
+	# 이름을 정한 상태로 돈다 (이름 입력 창 시험은 S1 에서 따로). 끝나면 원래대로
+	var name_before := Settings.player_name
+	Settings.player_name = "테스터"
 	var failures := 0
 	var checks := 0
 	for suite_script in SUITES:
@@ -48,5 +51,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	print("")
 	print("결과: %d개 검사 중 %d개 실패" % [checks, failures])
+	Settings.player_name = name_before
+	Settings.save_settings()
 	PlayerInput.use_live_input()
 	get_tree().quit(1 if failures > 0 else 0)

@@ -26,7 +26,13 @@ const KEY_WORDS: Array = [["WASD", ""], ["Space", "dodge"], ["좌클릭", "shoot
 ## 안내 글을 지금 기기·키 설정에 맞게 바꾼다.
 ## - 터치 기기(APK·폰 브라우저): 키보드·마우스 말을 터치 버튼 이름으로 (목록은 data/touch.tres 의 text_map)
 ## - PC: 글 속 기본 키 이름을 지금 설정된 키 이름으로
+## 글 속 {name} → 주인공 이름 (대사·제어 기록 글에 쓴다)
+static func fill_name(text: String) -> String:
+	return text.replace("{name}", Settings.player_name) if text.contains("{name}") else text
+
+
 static func for_device(text: String) -> String:
+	text = fill_name(text)
 	if TouchControls.is_enabled():
 		var map := DB.touch.text_map
 		for from: String in map:

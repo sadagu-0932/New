@@ -22,6 +22,7 @@ var settings_panel: SettingsPanel
 
 var _root: Control
 var _labels: Array[Label] = []
+var _name: Label
 
 
 func _ready() -> void:
@@ -47,6 +48,13 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.modulate.a = 0.7
 	_root.add_child(sub)
+	# 정한 주인공 이름 (아래쪽)
+	_name = UiText.make_label()
+	_name.position = Vector2(0, 150)
+	_name.size = Vector2(320, 12)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.modulate = Color(0.97, 0.78, 0.35, 0.85)
+	_root.add_child(_name)
 	for i in ITEMS.size():
 		var label := UiText.make_label(ITEMS[i])
 		label.position = Vector2(110, TOP + i * ROW_HEIGHT)
@@ -67,6 +75,7 @@ func _ready() -> void:
 func set_visible_screen(value: bool) -> void:
 	_root.visible = value
 	if value:
+		_name.text = DB.story.title_name_text % Settings.player_name if not Settings.player_name.is_empty() else ""
 		selected = Item.CONTINUE if can_continue else Item.NEW_GAME
 		_refresh()
 	else:

@@ -31,6 +31,9 @@ var touch_positions: Dictionary = {}
 var volume: float = -1.0
 ## 소리 종류 → 크기 0~1 (저장한 적 없는 종류는 빠져 있음 → 기본값)
 var category_volumes: Dictionary = {}
+## 주인공 이름 (게임을 처음 켤 때 한 번 정하고 바꿀 수 없다, "" = 아직 안 정함). 모든 저장에 공통
+## TODO(나중, 사용자 요청): 구글 계정 연동 → 이름과 저장을 계정에 묶어 기기를 바꿔도 이어 하기
+var player_name: String = ""
 ## 조작 방식: "auto" (기기를 보고 정함: 폰·태블릿·아이패드·터치 화면 크롬북은 터치) · "touch" · "keyboard"
 var touch_mode: String = "auto"
 const TOUCH_MODES: Array[String] = ["auto", "touch", "keyboard"]
@@ -62,6 +65,16 @@ func set_category_volume(category: String, value: float) -> void:
 	volume_changed.emit(volume)
 
 
+## 주인공 이름 정하기 (한 번만: 이미 있으면 바꾸지 않고 false)
+func set_player_name(value: String) -> bool:
+	if not player_name.is_empty() or value.strip_edges().is_empty():
+		return false
+	player_name = value.strip_edges()
+	save_settings()
+	changed.emit()
+	return true
+
+
 ## 조작 방식 바꾸기 (저장까지). 화면의 터치 버튼은 StoryMain 이 changed 를 보고 붙이거나 뗀다
 func set_touch_mode(mode: String) -> void:
 	if not TOUCH_MODES.has(mode) or mode == touch_mode:
@@ -91,6 +104,7 @@ func load_settings() -> void:
 				var x: Variant = (cv as Dictionary)[id]
 				if x is float or x is int:
 					category_volumes[str(id)] = clampf(float(x), 0.0, 1.0)
+		player_name = str((parsed as Dictionary).get("name", ""))
 		var tm := str((parsed as Dictionary).get("touch_mode", "auto"))
 		touch_mode = tm if TOUCH_MODES.has(tm) else "auto"
 
@@ -99,7 +113,7 @@ func save_settings() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"keys": keys, "touch": touch_positions, "volume": volume, "volumes": category_volumes,
-			"touch_mode": touch_mode}))
+			"touch_mode": touch_mode, "name": player_name}))
 
 
 # ---------------------------------------------------------------------------

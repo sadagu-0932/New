@@ -5,6 +5,21 @@ extends Resource
 
 ## 타이틀 화면의 부제
 @export var title_subtitle: String = ""
+@export_group("이름 정하기")
+## 게임을 처음 켤 때 뜨는 이름 입력 창 (ui/name_entry_panel.gd). 정하면 바꿀 수 없다
+@export var name_title: String = ""
+@export var name_hint: String = ""
+@export var name_max_chars: int = 8
+## 쓸 수 있는 글자 (정규식 문자 묶음): 완성된 한글·영문·숫자
+@export var name_allowed: String = ""
+@export var text_name_invalid: String = ""
+## 확인 질문 (%s = 이름) · 예 · 아니오
+@export var text_name_confirm: String = ""
+@export var text_name_yes: String = ""
+@export var text_name_no: String = ""
+## 타이틀 아래에 보이는 이름 (%s = 이름)
+@export var title_name_text: String = ""
+@export_group("")
 ## 프롤로그(연구소 지하) 맵. 스피드런판 튜토리얼과 따로 둔다 (기술을 자연스럽게 익히게 다시 짠 것)
 @export var prologue: TutorialData
 ## 골렘에게 쓰러진 뒤: 화면이 어두워진 채 머무는 시간 → 같은 자리에서 깨어나며 밝아지는 시간 (초, 글자 없음)

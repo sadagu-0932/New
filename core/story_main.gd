@@ -9,6 +9,8 @@ extends Node
 
 var run: RunController
 var title: StoryTitleScreen
+## 이름 정하기 (게임을 처음 켤 때 한 번, 타이틀 전에)
+var name_panel: NameEntryPanel
 var inventory_panel: InventoryPanel
 var map_panel: MapPanel
 var saves: StorySaveManager
@@ -81,6 +83,9 @@ func _ready() -> void:
 	title.new_game_requested.connect(start_new_game)
 	title.continue_requested.connect(continue_game)
 	add_child(title)
+	name_panel = NameEntryPanel.new()
+	name_panel.done.connect(go_title)
+	add_child(name_panel)
 	# 저장 목록은 타이틀·일시정지 메뉴보다 나중에 넣는다 (열려 있을 때 입력을 먼저 받게)
 	save_list = SaveListPanel.new()
 	save_list.save_chosen.connect(load_save)
@@ -606,4 +611,9 @@ func go_title() -> void:
 	_teleporting = false
 	save_list.close()
 	title.can_continue = StorySave.has_any()
+	# 이름을 아직 안 정했으면 이름부터 (정하면 다시 여기로)
+	if Settings.player_name.is_empty():
+		title.set_visible_screen(false)
+		name_panel.open()
+		return
 	title.set_visible_screen(true)

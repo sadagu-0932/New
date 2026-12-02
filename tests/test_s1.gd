@@ -15,6 +15,7 @@ func run_all() -> void:
 	test_config()
 	test_texts()
 	await test_title()
+	await test_name_entry()
 	await test_story_triggers_and_log()
 	await test_pass_conditions()
 	await test_no_instant_restart()
@@ -114,6 +115,39 @@ func test_title() -> void:
 	check(counts["cont"] == 1, "이어하기 요청")
 	title.queue_free()
 	await get_tree().process_frame
+
+
+## 처음 켤 때 이름 정하기 (타이틀 전, 한 번 정하면 바꿀 수 없음)
+func test_name_entry() -> void:
+	var keep := Settings.player_name
+	Settings.player_name = ""
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await step(2)
+	var panel: NameEntryPanel = main.name_panel
+	check(panel.is_open and not main.title.is_showing(), "이름이 없으면 타이틀 전에 이름 입력 창")
+	check(NameEntryPanel.is_valid("모험가1") and NameEntryPanel.is_valid("Hero") and not NameEntryPanel.is_valid("")
+		and not NameEntryPanel.is_valid("가나다라마바사아자") and not NameEntryPanel.is_valid("ㄱㄴ") and not NameEntryPanel.is_valid("a b!"),
+		"한글·영문·숫자 1~8글자만")
+	panel._edit.text = "a!"
+	panel.submit()
+	check(not panel.confirming and not panel._error.text.is_empty(), "못 쓰는 이름이면 안내만")
+	panel._edit.text = "모험가1"
+	panel.submit()
+	check(panel.confirming and panel._question.text.contains("모험가1"), "확인 질문: %s" % panel._question.text)
+	panel.answer(1)
+	check(not panel.confirming and Settings.player_name.is_empty() and panel.is_open, "다시 쓰기 → 입력으로 돌아감")
+	panel.submit()
+	panel.answer(0)
+	await get_tree().process_frame
+	check(Settings.player_name == "모험가1" and not panel.is_open and main.title.is_showing() and main.title._name.text.contains("모험가1"),
+		"정하면 타이틀로, 타이틀 아래에 이름")
+	check(not Settings.set_player_name("다른이름") and Settings.player_name == "모험가1", "한 번 정한 이름은 바꿀 수 없음")
+	check(UiText.fill_name("{name}, 들리나?") == "모험가1, 들리나?", "글 속 {name} 은 이름으로")
+	main.queue_free()
+	await step(2)
+	Settings.player_name = keep
+	Settings.save_settings()
 
 
 func test_story_triggers_and_log() -> void:

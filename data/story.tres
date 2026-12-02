@@ -63,6 +63,15 @@ target = ""
 [resource]
 script = ExtResource("1")
 title_subtitle = "스토리판"
+name_title = "이름을 정해 주세요"
+name_hint = "한글·영문·숫자 8글자까지"
+name_max_chars = 8
+name_allowed = "가-힣A-Za-z0-9"
+text_name_invalid = "한글·영문·숫자로 1~8글자"
+text_name_confirm = "「%s」(으)로 정할까요?\n정하면 바꿀 수 없어요"
+text_name_yes = "정하기"
+text_name_no = "다시 쓰기"
+title_name_text = "%s"
 prologue = ExtResource("prologue")
 prologue_dark_seconds = 2.5
 prologue_wake_seconds = 2.0
