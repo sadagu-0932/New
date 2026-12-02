@@ -8,6 +8,7 @@ func run_all() -> void:
 	print("\n[S2] 저장 시스템")
 	StorySave.clear_all()
 	test_slots()
+	test_legacy_chest_flags()
 	await test_new_game_autosave()
 	await test_timer_autosave()
 	await test_no_save_in_combat()
@@ -15,6 +16,21 @@ func run_all() -> void:
 	await test_respawn_at_last_save()
 	await test_menus()
 	StorySave.clear_all()
+
+
+## 예전 저장: 연구소 상자 둘이 연구소 안으로 옮겨지며 바깥 상자 번호가 당겨졌다 → 불러올 때 깃발을 지금 번호로
+func test_legacy_chest_flags() -> void:
+	var old := {"flags": {"prologue_done": true, "pickup:world:3": true, "pickup:world:24": true, "pickup:world:26": true, "pickup:world:30": true}}
+	Story.from_dict(old)
+	check(Story.has_flag("pickup:world:3") and Story.has_flag("pickup:lab:0") and Story.has_flag("pickup:lab:1")
+		and Story.has_flag("pickup:world:28") and not Story.has_flag("pickup:world:30") and not Story.has_flag("pickup:world:24"),
+		"예전 저장의 열린 상자 깃발이 지금 번호로 옮겨짐 %s" % [Story.flags.keys()])
+	# 한 번 옮긴 저장, 지금 번호로 된 저장(연구소 안에 와 본 적 있음)은 그대로
+	Story.from_dict({"flags": Story.flags.duplicate()})
+	check(Story.has_flag("pickup:world:28") and not Story.has_flag("pickup:world:26"), "한 번 옮긴 저장은 다시 옮기지 않음")
+	Story.from_dict({"flags": {"visited:lab": true, "pickup:world:30": true}})
+	check(Story.has_flag("pickup:world:30"), "지금 번호로 된 저장은 그대로")
+	Story.reset()
 
 
 func test_slots() -> void:

@@ -18,3 +18,9 @@ extends Resource
 @export var text_saved_auto: String = ""
 @export var text_cannot_save: String = ""
 @export var text_no_saves: String = ""
+## 예전 저장의 진행도 깃발 이름 바꾸기 (예전 이름 → 지금 이름). 건물 안이 생기면서 연구소 상자 둘이 연구소 안으로 옮겨져
+## 바깥 상자 번호가 당겨졌다 → 예전 저장의 "열린 상자" 깃발을 지금 번호로 옮긴다.
+## 깃발 legacy_skip_flag 가 있는 저장(이미 지금 번호로 된 저장)이나, 옮긴 뒤 남기는 깃발 legacy_done_flag 가 있으면 건너뛴다
+@export var legacy_flag_renames: Dictionary = {}
+@export var legacy_skip_flag: String = ""
+@export var legacy_done_flag: String = ""

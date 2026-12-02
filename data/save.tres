@@ -17,3 +17,22 @@ text_saved_manual = "저장했다"
 text_saved_auto = "자동저장"
 text_cannot_save = "전투 중에는 저장할 수 없다"
 text_no_saves = "저장이 없다"
+legacy_flag_renames = {
+"pickup:world:24": "pickup:lab:0",
+"pickup:world:25": "pickup:world:24",
+"pickup:world:26": "pickup:lab:1",
+"pickup:world:27": "pickup:world:25",
+"pickup:world:28": "pickup:world:26",
+"pickup:world:29": "pickup:world:27",
+"pickup:world:30": "pickup:world:28",
+"pickup:world:31": "pickup:world:29",
+"pickup:world:32": "pickup:world:30",
+"pickup:world:33": "pickup:world:31",
+"pickup:world:34": "pickup:world:32",
+"pickup:world:35": "pickup:world:33",
+"pickup:world:36": "pickup:world:34",
+"pickup:world:37": "pickup:world:35",
+"pickup:world:38": "pickup:world:36"
+}
+legacy_skip_flag = "visited:lab"
+legacy_done_flag = "flags_v2"

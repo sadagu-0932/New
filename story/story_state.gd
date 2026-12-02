@@ -52,9 +52,23 @@ func from_dict(d: Dictionary) -> void:
 	reset()
 	area = String(d.get("area", AREA_PROLOGUE))
 	flags = (d.get("flags", {}) as Dictionary).duplicate(true)
+	_migrate_flags()
 	waystones = (d.get("waystones", []) as Array).duplicate()
 	pins = (d.get("pins", []) as Array).duplicate(true)
 	inventory.from_dict(d.get("inventory", {}))
+
+
+## 예전 저장의 깃발을 지금 이름으로 (data/save.tres 의 legacy_*). 한꺼번에 옮겨서 이름이 서로 겹쳐도 섞이지 않는다
+func _migrate_flags() -> void:
+	var cfg: SaveConfig = DB.save
+	if cfg.legacy_flag_renames.is_empty() or has_flag(cfg.legacy_done_flag) or has_flag(cfg.legacy_skip_flag):
+		return
+	var out: Dictionary = {}
+	for key: String in flags:
+		var to := String(cfg.legacy_flag_renames.get(key, key))
+		out[to] = flags[key]
+	flags = out
+	flags[cfg.legacy_done_flag] = true
 
 
 ## 자동저장의 "인벤토리가 변했는지" 비교용
