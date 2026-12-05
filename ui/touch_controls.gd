@@ -348,6 +348,16 @@ func _on_press(index: int, pos: Vector2) -> bool:
 			_touches[index] = b
 			_press_button(b)
 			return true
+	# 떠다니는 조이스틱 (게임 중): 왼쪽 반은 이동, 오른쪽 반은 조준 — 누른 자리가 스틱 가운데
+	if _data.floating_sticks and m == "play" and Game.is_story_mode():
+		var which := "move" if pos.x < _data.floating_split_x else "aim"
+		if not _touches.values().has(which):
+			var stick := _move_stick if which == "move" else _aim_stick
+			stick.center = pos
+			(stick.base as Sprite2D).position = pos
+			_touches[index] = which
+			_on_drag(index, pos)
+			return true
 	var move_base: Sprite2D = _move_stick.base
 	if move_base.visible and pos.distance_to(_move_stick.center) <= _data.stick_grab_radius:
 		_touches[index] = "move"
@@ -397,9 +407,17 @@ func _on_release(index: int) -> void:
 	elif what == "move":
 		_move_stick.value = Vector2.ZERO
 		_set_move(Vector2.ZERO)
+		_return_home(_move_stick)
 	elif what == "aim":
 		_aim_stick.value = Vector2.ZERO
 		_set_aim(Vector2.ZERO)
+		_return_home(_aim_stick)
+
+
+## 손을 떼면 스틱이 원래 자리(배치에서 정한 곳)로
+func _return_home(stick: Dictionary) -> void:
+	stick.center = Settings.touch_position(stick.id, stick.default)
+	(stick.base as Sprite2D).position = stick.center
 
 
 func _release_all() -> void:
@@ -463,8 +481,10 @@ func _set_move(v: Vector2) -> void:
 		if past and not _menu_dirs_sent.get(action, false):
 			_menu_dirs_sent[action] = true
 			_send_action(action, true, strength)
-		elif not past:
+		elif not past and _menu_dirs_sent.get(action, false):
 			_menu_dirs_sent[action] = false
+			# 보낸 누름 이벤트는 대기열에서 나중에 처리되므로 뗌도 이벤트로 보내야 눌린 채 남지 않는다 (빠르게 튕긴 경우)
+			_send_action(action, false)
 
 
 func _set_aim(v: Vector2) -> void:

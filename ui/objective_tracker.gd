@@ -41,7 +41,7 @@ func _ready() -> void:
 
 ## 지금 목표 글 (없으면 "")
 func current_text() -> String:
-	return _label.text if _current != null else ""
+	return _label.text
 
 
 ## 지금 목표 (없으면 null)
@@ -124,6 +124,11 @@ func _process(delta: float) -> void:
 	var text := ""
 	if _current != null:
 		text = DB.story.objective_prefix + UiText.for_device(_current.text)
+	elif level != null and level.director != null and level.tutorial != null and level.tutorial.pass_in_corner:
+		# 프롤로그: 목표가 없는 동안은 지금 구역의 통과 조건 (하단 안내 대신 여기에)
+		var cond := level.director.pass_text(level.director.section)
+		if not cond.is_empty():
+			text = DB.story.objective_prefix + UiText.for_device(cond)
 	if _label.text != text:
 		_label.text = text
 	# 보스 체력 바가 떠 있는 동안은 목표 줄을 숨긴다 (겹치고, 그때 할 일은 보스가 분명하다)

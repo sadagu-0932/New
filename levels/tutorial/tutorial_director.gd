@@ -152,7 +152,7 @@ func _on_ammo_changed(current: int, _maximum: int) -> void:
 		_refresh_hint()
 
 
-## 하단 안내 = (탄약 안내) + 명령 문구 + 통과 조건 줄 (지금 구간)
+## 하단 안내 = (탄약 안내) + 명령 문구 + 통과 조건 줄 (지금 구간, pass_in_corner 면 왼쪽 위로)
 func _refresh_hint() -> void:
 	var lines: Array[String] = []
 	if _ammo_hint:
@@ -160,7 +160,8 @@ func _refresh_hint() -> void:
 	if not _command.is_empty():
 		lines.append(_command)
 	var cond := pass_text(section)
-	if not cond.is_empty():
+	# 왼쪽 위에 따로 보이면(ObjectiveTracker) 하단에는 넣지 않는다
+	if not cond.is_empty() and not data.pass_in_corner:
 		lines.append(cond)
 	Events.hint_changed.emit("\n".join(lines))
 

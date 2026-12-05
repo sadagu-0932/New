@@ -186,10 +186,13 @@ func _start_run() -> RunController:
 	return run
 
 
-## 하단 안내: 긴 문구는 줄을 바꿔 화면 안에 들어오고, 통과 조건 줄(남은 수)이 함께 보인다
+## 하단 안내는 명령 문구만, 통과 조건 줄(남은 수)은 왼쪽 위 목표 자리에 (하단이 화면을 덜 가리게).
+## 긴 문구는 줄을 바꿔 화면 안에 들어온다
 func test_pass_conditions() -> void:
 	var hints := HintDisplay.new()
 	add_child(hints)
+	var corner := ObjectiveTracker.new()
+	add_child(corner)
 	var log_view := DialoguePlayer.new()
 	add_child(log_view)
 	for sd: TutorialSectionData in DB.story.prologue.sections:
@@ -197,22 +200,27 @@ func test_pass_conditions() -> void:
 	await new_tutorial_level(DB.story.prologue)
 	await step(2)
 	var d := level.director
-	check(hints.current_text().contains(DB.story.prologue.sections[0].pass_condition), "1구간: 명령 문구 아래 통과 조건 줄: %s" % hints.current_text())
+	await get_tree().process_frame
+	check(corner.current_text().contains(DB.story.prologue.sections[0].pass_condition) and not hints.current_text().contains(DB.story.prologue.sections[0].pass_condition)
+		and hints._label.get_line_count() == 1, "1구간: 통과 조건은 왼쪽 위 (%s), 하단은 명령 한 줄 (%s)" % [corner.current_text(), hints.current_text()])
 	level.player.teleport(LevelMap.cell_center(level.map.section_cells[2] + Vector2i(1, 0)))
 	await step(3)
+	await get_tree().process_frame
 	var total := d.remaining_enemies(2)
-	check(total > 0 and hints.current_text().contains("남은 %d" % total), "2구간: 남은 대상 수 표시 (%d): %s" % [total, hints.current_text()])
+	check(total > 0 and corner.current_text().contains("남은 %d" % total), "2구간: 남은 대상 수 표시 (%d): %s" % [total, corner.current_text()])
 	var first: Enemy = d.contents(2)["enemies"][0]
 	first.dead = true
 	Events.enemy_died.emit(first)
 	await step(1)
-	check(hints.current_text().contains("남은 %d" % (total - 1)), "대상을 쓰러뜨리면 남은 수가 줄어듦: %s" % hints.current_text())
+	await get_tree().process_frame
+	check(corner.current_text().contains("남은 %d" % (total - 1)), "대상을 쓰러뜨리면 남은 수가 줄어듦: %s" % corner.current_text())
 	for e: Variant in d.contents(2)["enemies"]:
 		if is_instance_valid(e):
 			(e as Enemy).dead = true
 	Events.enemy_died.emit(first)
 	await step(1)
-	check(hints.current_text().contains(DB.story.prologue.pass_done_text), "문이 열리면 통과 줄이 '다음 구역으로'로 바뀜: %s" % hints.current_text())
+	await get_tree().process_frame
+	check(corner.current_text().contains(DB.story.prologue.pass_done_text), "문이 열리면 통과 줄이 '다음 구역으로'로 바뀜: %s" % corner.current_text())
 	# 프롤로그 문구는 모두 한 줄에 들어간다 (단어 하나만 다음 줄로 넘어가 잘려 보이지 않게)
 	var too_long: Array[String] = []
 	for sd: TutorialSectionData in DB.story.prologue.sections:
@@ -230,6 +238,7 @@ func test_pass_conditions() -> void:
 	check(rect.position.x >= 0.0 and rect.end.x <= 320.0 and hints._label.get_line_count() >= 3, "긴 문구는 줄을 바꿔 화면 안에 (%d줄)" % hints._label.get_line_count())
 	check(log_view._label.position.y + log_view._label.size.y <= HintDisplay.top_y, "제어 기록 글은 안내 문구 위로 비킴")
 	hints.queue_free()
+	corner.queue_free()
 	log_view.queue_free()
 	level.queue_free()
 	level = null

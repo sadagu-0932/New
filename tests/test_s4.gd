@@ -23,6 +23,7 @@ func run_all() -> void:
 	await test_walk_to_village()
 	await test_npc_dialogue()
 	await test_house_interior()
+	await test_floating_sticks()
 	await test_map_and_teleport()
 	await test_forest()
 	await test_boss_room_rules()
@@ -538,6 +539,29 @@ func test_npc_dialogue() -> void:
 			if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE_SMALL).x > 316.0:
 				too_long.append(line)
 	check(too_long.is_empty(), "대사·글이 칸 안에 들어감 %s" % [too_long])
+
+
+## 터치: 화면 왼쪽을 누르면 그 자리에 이동 스틱, 오른쪽을 누르면 조준 스틱 (떼면 원래 자리로)
+func test_floating_sticks() -> void:
+	var mode_before := Settings.touch_mode
+	Settings.set_touch_mode("touch")
+	await get_tree().process_frame
+	var tc := TouchControls.instance
+	var d := DB.touch
+	check(tc != null and tc.mode() == "play", "터치 조작 켜짐 (게임 중)")
+	var left := Vector2(100, 90)
+	check(tc._on_press(0, left) and tc._move_stick.center == left, "왼쪽을 누르면 그 자리에 이동 스틱")
+	tc._on_drag(0, left + Vector2(d.stick_radius, 0))
+	check(tc.move_vec.x > 0.9, "끌면 그쪽으로 이동 (%s)" % tc.move_vec)
+	var right := Vector2(250, 60)
+	check(tc._on_press(1, right) and tc._aim_stick.center == right, "오른쪽을 누르면 그 자리에 조준 스틱")
+	tc._on_release(0)
+	tc._on_release(1)
+	check(tc._move_stick.center == Settings.touch_position("stick:move", d.move_stick_center) and tc.move_vec == Vector2.ZERO,
+		"떼면 스틱이 원래 자리로")
+	Settings.set_touch_mode(mode_before)
+	await get_tree().process_frame
+	_scripted()
 
 
 ## 건물 안 (동물의 숲처럼 바깥과 따로 떨어진 공간): 마을 집 문으로 들어가고 나온다

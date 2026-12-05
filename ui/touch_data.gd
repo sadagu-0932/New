@@ -13,6 +13,10 @@ extends Resource
 @export var stick_grab_radius: float = 0.0
 ## 이 비율 미만으로 밀면 0 (손가락 떨림 무시)
 @export var stick_deadzone: float = 0.0
+## 떠다니는 조이스틱: 게임 중 화면 왼쪽(나누는 x 보다 왼쪽)을 누르면 그 자리에 이동 스틱, 오른쪽을 누르면 조준 스틱이 생긴다
+## (버튼이 먼저. 손을 떼면 원래 자리로). 메뉴에서는 원래 자리의 스틱만. 스토리판만 (스피드런판은 그대로)
+@export var floating_sticks: bool = false
+@export var floating_split_x: float = 160.0
 ## 조준 조이스틱을 이 비율 이상 밀면 사격
 @export var aim_fire_threshold: float = 0.0
 ## 탄이 없을 때 끝까지 밀면 사격 대신 자동 근접: 근접을 되풀이하는 간격 · 한 번 누르고 있는 시간 (초)

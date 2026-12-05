@@ -94,6 +94,11 @@ static func _box(fill: Color, rim: Color) -> StyleBoxFlat:
 	return b
 
 
+## 메뉴 화면으로 보이는지 (터치 조작이 게임 버튼 대신 메뉴 버튼을 띄우게)
+func is_showing() -> bool:
+	return is_open
+
+
 func open() -> void:
 	is_open = true
 	confirming = false

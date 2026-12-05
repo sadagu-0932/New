@@ -17,6 +17,8 @@ static var top_y: float = 180.0
 
 var _label: Label
 var _target_alpha: float = 0.0
+## 받은 그대로의 글 (조작 방식·키 설정이 바뀌면 키 이름을 다시 넣는다)
+var _raw: String = ""
 
 
 func _ready() -> void:
@@ -36,9 +38,13 @@ func _ready() -> void:
 	add_child(_label)
 	TextBacking.attach(_label)
 	Events.hint_changed.connect(_on_hint_changed)
+	Settings.changed.connect(func() -> void:
+		if not _raw.is_empty():
+			_label.text = UiText.for_device(_raw))
 
 
 func _on_hint_changed(text: String) -> void:
+	_raw = text
 	if text.is_empty():
 		_target_alpha = 0.0
 	else:
