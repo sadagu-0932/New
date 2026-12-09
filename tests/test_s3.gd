@@ -16,6 +16,7 @@ func run_all() -> void:
 	await test_weapon_swap()
 	await test_armor()
 	await test_consumables()
+	await test_hp_bar_damage()
 	await test_passives_artifacts_crafting()
 	await test_skills()
 	await test_combat_lock()
@@ -116,7 +117,7 @@ func test_start_inventory() -> void:
 	check(not inv.skill2_unlocked() and _p().skill2 == null, "스킬2(F) 칸은 프롤로그가 끝나기 전엔 잠김")
 	var p := _p()
 	check(p.weapon.gun == DB.gun and p.weapon.melee == DB.melee and p.weapon.parry == DB.parry, "시작 무기 수치 = 기존 수치 (data/gun·melee·parry.tres)")
-	check(p.ammo.maximum == DB.gun.magazine_size and p.health.maximum == DB.player.max_hp, "탄창·체력 기본값")
+	check(p.ammo.maximum == DB.gun.magazine_size and p.health.maximum == DB.player.max_hp * Player.hp_unit() and Player.hp_unit() == DB.story.hp_unit, "탄창·체력 기본값 (체력 막대: 칸 × %d)" % Player.hp_unit())
 	check(not inv.has("heavy_gun") and not inv.has("plated_coat") and not inv.has("golem_record"), "다른 무기·갑옷·자료는 처음엔 없음 (맵에서 얻는다)")
 	for id: String in ["heavy_gun", "rapid_gun", "plated_coat", "light_wrap", "lab_memo"]:
 		inv.add(id)
@@ -164,13 +165,13 @@ func test_weapon_swap() -> void:
 func test_armor() -> void:
 	var inv := Story.inventory
 	var p := _p()
-	var base_hp := DB.player.max_hp
+	var base_hp := DB.player.max_hp * Player.hp_unit()
 	check(inv.equip("plated_coat"), "갑옷 장착")
-	check(p.health.maximum == base_hp + 1, "덧댄 철판 외투: 최대 체력 +1 (%d)" % p.health.maximum)
+	check(p.health.maximum == base_hp + Player.hp_unit(), "덧댄 철판 외투: 최대 체력 +1 (%d)" % p.health.maximum)
 	check_near(p._move_speed, DB.player.move_speed * 0.9, 0.01, "덧댄 철판 외투: 이동 속도 ×0.9")
 	p.health.current = p.health.maximum
 	inv.equip("light_wrap")
-	check(p.health.maximum == base_hp - 1 and p.health.current == base_hp - 1, "가벼운 감개옷: 최대 체력 -1, 넘치는 체력은 깎임")
+	check(p.health.maximum == base_hp - Player.hp_unit() and p.health.current == base_hp - Player.hp_unit(), "가벼운 감개옷: 최대 체력 -1, 넘치는 체력은 깎임")
 	check_near(p._move_speed, DB.player.move_speed * 1.1, 0.01, "가벼운 감개옷: 이동 속도 ×1.1")
 	# 투구·바지는 갑옷과 다른 칸이라 함께 입는다
 	inv.add("miner_cap")
@@ -189,6 +190,35 @@ func test_armor() -> void:
 	inv.equip("lab_suit")
 
 
+## 체력 막대: 적마다 정한 만큼 깎인다 (스토리판)
+func test_hp_bar_damage() -> void:
+	var p := _p()
+	var charger := DB.enemies["charger"] as EnemyData
+	var weak := DB.enemies["charger_weak"] as EnemyData
+	var slow := load("res://data/projectiles/enemy_slow.tres") as ProjectileData
+	var spread := load("res://data/projectiles/enemy_spread.tres") as ProjectileData
+	check(charger.story_contact_damage != weak.story_contact_damage and slow.story_damage != spread.story_damage and slow.story_damage > 0,
+		"적·탄마다 깎는 체력이 다름 (돌진 %d · 약한 돌진 %d · 사격 탄 %d · 탄막 탄 %d)" % [charger.story_contact_damage, weak.story_contact_damage, slow.story_damage, spread.story_damage])
+	for case: Array in [[charger.story_contact_damage, "돌진형 몸통"], [slow.story_damage, "사격형 탄"]]:
+		p.health.current = p.health.maximum
+		p.hurt_invuln_left = 0
+		var hit := HitInfo.make(1, HitInfo.Kind.MELEE, Team.ENEMY, Vector2.RIGHT, null)
+		hit.player_damage = int(case[0])
+		p._on_hurt(hit)
+		check(p.health.current == p.health.maximum - int(case[0]), "%s: 체력 %d 깎임 (%d/%d)" % [case[1], case[0], p.health.current, p.health.maximum])
+	# 따로 정하지 않은 것(함정 등)은 예전 데미지 × 한 칸
+	p.health.current = p.health.maximum
+	p.hurt_invuln_left = 0
+	p._on_hurt(HitInfo.make(1, HitInfo.Kind.MELEE, Team.ENEMY, Vector2.RIGHT, null))
+	check(p.health.current == p.health.maximum - Player.hp_unit(), "정하지 않은 데미지는 한 칸(%d)" % Player.hp_unit())
+	var pr := Projectile.spawn(p.get_parent(), Team.ENEMY, Vector2(-999, -999), Vector2.RIGHT, slow)
+	check(pr.player_damage == slow.story_damage, "적 탄이 깎을 체력을 들고 다님")
+	pr.queue_free()
+	p.health.current = p.health.maximum
+	p.hurt_invuln_left = 0
+	await step(1)
+
+
 func test_consumables() -> void:
 	var inv := Story.inventory
 	var p := _p()
@@ -196,7 +226,7 @@ func test_consumables() -> void:
 	var n := inv.count("heal_vial")
 	check(not inv.use("heal_vial", p) and inv.count("heal_vial") == n, "체력이 가득이면 약병을 쓰지 않음 (안 줄어듦)")
 	p.health.current = 1
-	check(inv.use("heal_vial", p) and p.health.current == 3 and inv.count("heal_vial") == n - 1, "회복 약병: 체력 +2, 하나 줄어듦")
+	check(inv.use("heal_vial", p) and p.health.current == 1 + 2 * Player.hp_unit() and inv.count("heal_vial") == n - 1, "회복 약병: 체력 +2, 하나 줄어듦")
 	p.ammo.set_current(0)
 	check(inv.use("ammo_cell", p) and p.ammo.current == p.ammo.maximum and not inv.has("ammo_cell"), "마석 탄창: 탄약 채움, 다 쓰면 목록에서 사라짐")
 	check(not inv.use("mana_shard", p) and not inv.use("lab_memo", p), "재료·자료는 '사용'되지 않음")
@@ -213,7 +243,7 @@ func test_passives_artifacts_crafting() -> void:
 	var p := _p()
 	var base_hp := p.health.maximum
 	inv.add("passive_vitality")
-	check(p.health.maximum == base_hp + 1, "패시브: 가지기만 해도 최대 체력 +1 (%d)" % p.health.maximum)
+	check(p.health.maximum == base_hp + Player.hp_unit(), "패시브: 가지기만 해도 최대 체력 +1 (%d)" % p.health.maximum)
 	var mag := p.ammo.maximum
 	inv.add("passive_bandolier")
 	check(p.ammo.maximum == mag + 4, "패시브: 탄창 +4 (%d)" % p.ammo.maximum)
@@ -229,7 +259,7 @@ func test_passives_artifacts_crafting() -> void:
 	inv.add("art_lab_tag")
 	check(is_equal_approx(p._ranged_mult, 1.0), "아티팩트는 가지기만 해서는 적용 안 됨")
 	check(inv.equip("art_resonance") and is_equal_approx(p._ranged_mult, 1.25), "아티팩트를 끼면 적용 (사격 ×1.25)")
-	check(inv.equip("art_mana_heart") and p.health.maximum == base_hp + 2, "두 번째 아티팩트 칸 (최대 체력 +2)")
+	check(inv.equip("art_mana_heart") and p.health.maximum == base_hp + 2 * Player.hp_unit(), "두 번째 아티팩트 칸 (최대 체력 +2)")
 	check(not inv.equip("art_lab_tag") and inv.equipped_artifacts().size() == 2, "칸이 다 차면 더 못 낌")
 	check(inv.equip("art_resonance") and inv.artifact_slot_of("art_resonance") == "" and inv.equip("art_lab_tag"),
 		"낀 것을 다시 고르면 빠지고 빈 칸에 다른 것을 낄 수 있음")
@@ -296,7 +326,7 @@ func test_combat_lock() -> void:
 	p.health.current = 1
 	panel.select(InventoryPanel.KIND_BAG, "heal_vial")
 	panel.activate()
-	check(p.health.current == 3, "전투 중에도 소모품은 사용 가능")
+	check(p.health.current == 1 + 2 * Player.hp_unit(), "전투 중에도 소모품은 사용 가능")
 	panel.close()
 	check(not get_tree().paused, "닫으면 다시 진행")
 	e.dead = true
@@ -437,7 +467,7 @@ func test_save_roundtrip() -> void:
 	inv = Story.inventory
 	var p := _p()
 	check(inv.weapon_id == "heavy_gun" and inv.armor_id("armor") == "plated_coat" and inv.armor_id("helmet") == "miner_cap" and inv.count("heal_vial") == vials, "불러오기: 인벤토리·장착 복원")
-	check(p.weapon == DB.item("heavy_gun").weapon and p.health.maximum == DB.player.max_hp + 1, "불러오기: 장착 효과가 플레이어에 반영")
+	check(p.weapon == DB.item("heavy_gun").weapon and p.health.maximum == (DB.player.max_hp + 1) * Player.hp_unit(), "불러오기: 장착 효과가 플레이어에 반영")
 	check(p.skill.data.id == "decoy" and p.skill2 != null and p.skill2.data.id == "blink", "불러오기: Q·F 스킬 복원")
 
 

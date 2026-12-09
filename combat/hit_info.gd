@@ -11,6 +11,8 @@ var direction: Vector2 = Vector2.ZERO
 var source: Node = null
 ## 완벽 패링으로 강화된 반사탄인지
 var perfect: bool = false
+## 스토리판에서 플레이어가 맞을 때 깎이는 체력 (0 = damage × hp_unit)
+var player_damage: int = 0
 
 
 static func make(damage_value: int, kind_value: Kind, team_value: int, dir: Vector2, src: Node) -> HitInfo:

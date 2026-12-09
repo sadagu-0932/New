@@ -9,6 +9,7 @@ func run_all() -> void:
 	StorySave.clear_all()
 	test_slots()
 	test_legacy_chest_flags()
+	await test_legacy_hp()
 	await test_new_game_autosave()
 	await test_timer_autosave()
 	await test_no_save_in_combat()
@@ -31,6 +32,34 @@ func test_legacy_chest_flags() -> void:
 	Story.from_dict({"flags": {"visited:lab": true, "pickup:world:30": true}})
 	check(Story.has_flag("pickup:world:30"), "지금 번호로 된 저장은 그대로")
 	Story.reset()
+
+
+## 예전(하트 칸) 저장을 불러오면 체력이 막대 단위로 (3칸 → 60)
+func test_legacy_hp() -> void:
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await step(2)
+	main.start_new_game()
+	_use_scripted_input()
+	await step(3)
+	var state: Dictionary = StorySave.latest()["state"].duplicate(true)
+	(state["story"]["flags"] as Dictionary).erase(DB.story.hp_bar_flag)
+	state["hp"] = 3
+	main.load_save({"state": state})
+	_use_scripted_input()
+	await step(3)
+	check(main.run.level.player.health.current == 3 * Player.hp_unit() and Story.has_flag(DB.story.hp_bar_flag),
+		"예전 저장의 체력 3칸 → %d" % main.run.level.player.health.current)
+	state["story"]["flags"][DB.story.hp_bar_flag] = true
+	state["hp"] = 55
+	main.load_save({"state": state})
+	_use_scripted_input()
+	await step(3)
+	check(main.run.level.player.health.current == 55, "지금 저장의 체력은 그대로 (55)")
+	main.queue_free()
+	PlayerInput.source = ScriptedInputSource.new()
+	await step(2)
+	StorySave.clear_all()
 
 
 func test_slots() -> void:
@@ -90,7 +119,7 @@ func test_new_game_autosave() -> void:
 	check(all.size() == 1 and all[0]["kind"] == "auto", "새 게임을 시작하자마자 입구에서 자동저장")
 	var pos: Array = all[0]["state"]["pos"]
 	check(Vector2(pos[0], pos[1]).distance_to(_player().global_position) < 1.0, "저장 위치 = 시작 위치")
-	check(int(all[0]["state"]["hp"]) == DB.player.max_hp and String(all[0]["state"]["story"]["area"]) == "prologue", "체력·지역 저장")
+	check(int(all[0]["state"]["hp"]) == DB.player.max_hp * Player.hp_unit() and String(all[0]["state"]["story"]["area"]) == "prologue", "체력·지역 저장")
 
 
 func test_timer_autosave() -> void:

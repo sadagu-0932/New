@@ -264,7 +264,7 @@ static func apply_effect(effect: ItemEffect, player: Player) -> bool:
 		"heal":
 			if player.health.current >= player.health.maximum:
 				return false
-			player.health.heal(effect.amount)
+			player.health.heal(effect.amount * Player.hp_unit())
 			Events.player_hp_changed.emit(player.health.current, player.health.maximum)
 			return true
 		"ammo":

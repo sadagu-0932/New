@@ -10,6 +10,8 @@ extends Resource
 @export var hurtbox_radius: float = 0.0
 ## 몸에 닿으면 주는 데미지 (0 = 없음)
 @export var contact_damage: int = 0
+## 스토리판에서 몸에 닿았을 때 깎이는 체력 (체력 막대 단위, 0 = contact_damage × hp_unit)
+@export var story_contact_damage: int = 0
 ## 시야 거리 (px). 벽에 가리지 않고 이 거리 안이면 플레이어를 본다
 @export var sight_range: float = 0.0
 ## 목표 지점에 도착했다고 보는 거리 (px)

@@ -90,7 +90,7 @@ func _ready() -> void:
 	dodge = DB.dodge.create_ability()
 	weapon = Loadout.weapon()
 	ammo = Ammo.new(weapon.gun.magazine_size, weapon.gun.start_ammo)
-	health = Health.new(data.max_hp)
+	health = Health.new(data.max_hp * hp_unit())
 	apply_loadout()
 	combo = Combo.new(DB.advanced)
 	collision_layer = Layers.PLAYER
@@ -108,7 +108,7 @@ func apply_loadout() -> void:
 	_melee_ammo = roundi(Loadout.stat("melee_ammo", weapon.melee.ammo_on_hit))
 	if dodge != null:
 		dodge.cooldown_scale = Loadout.stat("dodge_cooldown", 1.0)
-	health.set_maximum(roundi(Loadout.stat("max_hp", data.max_hp)))
+	health.set_maximum(roundi(Loadout.stat("max_hp", data.max_hp) * hp_unit()))
 	_move_speed = Loadout.stat("move_speed", data.move_speed)
 	_hurt_invuln_ticks = roundi(Loadout.stat("hurt_invuln_ticks", data.hurt_invuln_ticks))
 	_ranged_mult = Loadout.stat("ranged_damage", 1.0)
@@ -409,7 +409,7 @@ func _on_hurt(hit: HitInfo) -> Hurtbox.Result:
 		return Hurtbox.Result.IGNORED
 	if is_invulnerable():
 		return Hurtbox.Result.IGNORED
-	health.damage(hit.damage)
+	health.damage(damage_taken(hit))
 	Events.player_hit.emit(hit)
 	Events.player_hp_changed.emit(health.current, health.maximum)
 	if health.is_dead():
@@ -417,6 +417,18 @@ func _on_hurt(hit: HitInfo) -> Hurtbox.Result:
 	else:
 		hurt_invuln_left = _hurt_invuln_ticks
 	return Hurtbox.Result.HIT
+
+
+## 체력 한 칸(예전 하트 하나)이 몇 점인지. 스토리판은 체력 막대 (data/story.tres 의 hp_unit), 스피드런판은 하트라 1
+static func hp_unit() -> int:
+	return maxi(DB.story.hp_unit, 1) if Game.is_story_mode() else 1
+
+
+## 이 공격으로 깎이는 체력: 스토리판은 적마다 정한 값(player_damage), 없으면 damage × 한 칸
+static func damage_taken(hit: HitInfo) -> int:
+	if hit.player_damage > 0 and Game.is_story_mode():
+		return hit.player_damage
+	return hit.damage * hp_unit()
 
 
 ## 컷씬 동안 조작을 막는다

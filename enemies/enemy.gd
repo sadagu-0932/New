@@ -167,7 +167,9 @@ func _contact_damage() -> void:
 		var hb := r.get("collider") as Hurtbox
 		if hb:
 			var dir := (hb.global_position - global_position).normalized()
-			hb.receive_hit(HitInfo.make(data.contact_damage, HitInfo.Kind.MELEE, Team.ENEMY, dir, self))
+			var hit := HitInfo.make(data.contact_damage, HitInfo.Kind.MELEE, Team.ENEMY, dir, self)
+			hit.player_damage = data.story_contact_damage
+			hb.receive_hit(hit)
 
 
 func _on_hurt(hit: HitInfo) -> Hurtbox.Result:

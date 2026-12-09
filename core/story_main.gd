@@ -277,6 +277,7 @@ func _apply_loadout() -> void:
 ## 새 게임: 프롤로그(기존 튜토리얼)부터. 시작하자마자 입구에서 자동저장
 func start_new_game() -> void:
 	Story.reset()
+	Story.set_flag(DB.story.hp_bar_flag)
 	_checkpoint_section = 0
 	_start_run()
 	saves.save_auto("start")
@@ -293,6 +294,12 @@ func load_save(save: Dictionary) -> void:
 	if state.is_empty():
 		return
 	Story.from_dict(state.get("story", {}))
+	# 예전(하트 칸) 저장: 체력을 막대 단위로
+	if not Story.has_flag(DB.story.hp_bar_flag):
+		Story.set_flag(DB.story.hp_bar_flag)
+		if state.has("hp"):
+			state = state.duplicate()
+			state["hp"] = int(state["hp"]) * Player.hp_unit()
 	_checkpoint_section = 0
 	_start_run(state)
 	saves.mark_loaded(state)

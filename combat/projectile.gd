@@ -11,6 +11,8 @@ const MAX_RESULTS := 16
 var team: int = Team.ENEMY
 var velocity: Vector2 = Vector2.ZERO
 var damage: int = 0
+## 스토리판에서 플레이어가 맞을 때 깎이는 체력 (ProjectileData.story_damage)
+var player_damage: int = 0
 var radius: float = 2.0
 var pierce: bool = false
 var lifetime: int = 60
@@ -44,6 +46,7 @@ static func spawn(container: Node, team_value: int, pos: Vector2, dir: Vector2, 
 	p.position = pos
 	p.velocity = dir.normalized() * data.speed
 	p.damage = data.damage
+	p.player_damage = data.story_damage
 	p.radius = data.radius
 	p.lifetime = data.lifetime_ticks
 	p._set_anim(data.anim)
@@ -112,6 +115,8 @@ func _check_collisions() -> void:
 		_done[id] = true
 		var hit := HitInfo.make(damage, kind, team, velocity.normalized(), self)
 		hit.perfect = perfect
+		if team == Team.ENEMY:
+			hit.player_damage = player_damage
 		if hurtbox.receive_hit(hit) == Hurtbox.Result.HIT:
 			# 적을 맞히면 불꽃 (관통 탄은 지나가며 매번), 플레이어가 맞으면 작은 섬광
 			var fx: StringName = &"hit_enemy" if team == Team.PLAYER else &"hit"

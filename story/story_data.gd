@@ -5,6 +5,23 @@ extends Resource
 
 ## 타이틀 화면의 부제
 @export var title_subtitle: String = ""
+@export_group("체력 막대")
+## 예전 하트 한 칸 = 체력 몇 점 (시작 체력 5칸 = 100, 갑옷·아티팩트의 최대 체력 +1 = +20, 회복 약병 1 = 20).
+## 적마다 깎는 양은 data/enemies·projectiles 의 story_contact_damage·story_damage
+@export var hp_unit: int = 20
+## 막대 길이: 체력 1점에 몇 px (최대 체력이 늘면 막대가 길어진다) · 높이 · 숫자 보이기
+@export var hp_bar_px_per_hp: float = 0.8
+@export var hp_bar_height: int = 6
+@export var hp_bar_fill: Color = Color(0.86, 0.25, 0.3)
+@export var hp_bar_low: Color = Color(0.97, 0.45, 0.3)
+@export var hp_bar_trail: Color = Color(0.98, 0.86, 0.7)
+@export var hp_bar_back: Color = Color(0.08, 0.06, 0.1, 0.85)
+@export var hp_bar_rim: Color = Color(0.45, 0.42, 0.5)
+## 이 비율 아래면 막대가 깜빡인다 (위험)
+@export var hp_bar_low_ratio: float = 0.25
+## 저장에 이 깃발이 없으면 예전(하트) 저장 → 불러올 때 체력 × hp_unit
+@export var hp_bar_flag: String = "hp_bar"
+@export_group("")
 @export_group("이름 정하기")
 ## 게임을 처음 켤 때 뜨는 이름 입력 창 (ui/name_entry_panel.gd). 정하면 바꿀 수 없다
 @export var name_title: String = ""
