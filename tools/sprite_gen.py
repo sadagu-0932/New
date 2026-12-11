@@ -3040,114 +3040,152 @@ NPC_AFRAID = [
 ]
 
 # ---- 주민 16×24 (주인공과 같은 키. 아이는 작다) ----
-# 늙은 광부: 등불 달린 안전모, 흰 수염, 어깨에 멘 곡괭이, 가죽 조끼
+# 주민 (16×24, 주인공과 같은 키·큰 머리, 명암 두 단계). 글자 → 색은 아래 VILLAGER_*_MAP
+# 늙은 광부: 등불 안전모·흰 눈썹과 수염·어깨에 멘 곡괭이·멜빵
 VILLAGER_MINER = [
     "................",
-    "............k...",
-    ".....ooooookkk..",
-    "....oYYYwYYok...",
-    "...oYYYYYYYYo...",
-    "..oooooooooooo..",
+    "...........oo...",
+    "..........okko..",
+    "....ooooooKkKo..",
+    "...oYYYWYYooo...",
+    "..oYYYWWWYYob...",
+    "..oYYYYYYYYob...",
+    ".oDDDDDDDDDDob..",
+    "..oFwwFFwwFob...",
+    "..offeffeffob...",
+    "..ofrffffrfob...",
+    "..owwfwwfwwob...",
+    "...owwwwwwwob...",
+    "..oCowwwwwoCbo..",
+    ".oCcbowwwobcbo..",
+    ".ofCcbbbbbbcfo..",
+    ".offCcccccccfo..",
+    "..ooCcccccCoo...",
+    "...oGGGGGGGo....",
+    "...opppPpppo....",
+    "...oppPo.oPpo...",
+    "...oppPo.oPpo...",
+    "..oBBBBo.oBBBBo.",
+    "..oooooo.oooooo.",
+]
+VILLAGER_MINER_MAP = {".": None, "o": "outline", "Y": "yellow", "W": "white", "D": "orange", "f": "skin", "F": "tan",
+             "e": "outline", "r": "pink", "w": "white", "c": "brown", "C": "brown_dark", "b": "brown_dark",
+             "k": "stone_light", "K": "stone", "G": "dirt", "p": "navy", "P": "blue", "B": "brown_dark"}
+# 집 잃은 주민: 헝클어진 머리, 기운 누더기, 등에 큰 짐 보따리
+VILLAGER_HOMELESS = [
+    "................",
+    "....o.oo.o......",
+    "...ohohhohho....",
+    "...ohhhHhhhho...",
+    "..ohhHhhhhHhho..",
+    "..ohHffffffHho..",
+    "..ohfeffffefho..",
     "...offffffffo...",
-    "...ofeffffefo...",
-    "...offffffffo...",
-    "...owffffffwo...",
-    "...owwwffwwwo...",
-    "....owwwwwwo....",
-    "...occwwwwcco...",
-    "..occcccccccco..",
-    "..ofocccccccofo.",
-    "..ofocccccccofo.",
-    "..oo.cbbbbbc.oo.",
-    "....occccccco...",
-    "....opppppppo...",
-    "....oppo.oppo...",
-    "....oppo.oppo...",
-    "....oppo.oppo...",
+    "...offFffFffo...",
+    "....offFFffo....",
+    ".SSSooffffoo....",
+    "SsSSSoccdcco....",
+    "SSSsSccccccCo...",
+    "SSsSSCcPcccCfo..",
+    "SSSSSccccdcCfo..",
+    ".SSSocccccccoo..",
+    "..oooocdccco....",
+    "....oCccccCo....",
+    "....oggggggo....",
+    "....ogggoggo....",
+    "....oGgo.oGgo...",
+    "....oGgo.oGgo...",
     "...obbbo.obbbo..",
     "...ooooo.ooooo..",
 ]
-# 집 잃은 주민: 기운 누더기, 등에 큰 짐 보따리, 헝클어진 머리
-VILLAGER_HOMELESS = [
-    "................",
-    "................",
-    ".....o.ooo.o....",
-    "....ohhhhhhho...",
-    "...ohhhhhhhhho..",
-    "....ohffffffho..",
-    "....offeffeffo..",
-    "....offffffffo..",
-    ".....offffffo...",
-    "..SSSoofffoo....",
-    ".SSSSSoccccco...",
-    "oSSSSSccccccco..",
-    "oSSdSScdccccfo..",
-    "oSSSSSccccccfo..",
-    ".oSSSocccdccfo..",
-    "..ooo.occccco...",
-    "......ocdccco...",
-    "......occcco....",
-    ".....opppppo....",
-    ".....oppoppo....",
-    ".....oppoppo....",
-    ".....oppoppo....",
-    "....obbo.obbo...",
-    "....oooo.oooo...",
-]
-# 아이: 작은 키, 큰 머리, 머리끈(빨강), 손을 흔든다
+VILLAGER_HOMELESS_MAP = {".": None, "o": "outline", "h": "brown", "H": "brown_dark", "f": "skin", "F": "tan", "e": "outline",
+                "S": "tan", "s": "brown", "c": "stone", "C": "stone_dark", "d": "stone_light", "P": "dirt",
+                "g": "brown", "G": "brown_dark", "b": "shadow"}
+# 아이: 작은 키, 큰 머리, 양 갈래 머리끈, 웃으며 손을 흔든다 (두 번째 그림은 손이 올라감)
 VILLAGER_CHILD = [
     "................",
     "................",
     "................",
     "................",
-    "................",
-    "................",
-    "......oooo..rr..",
-    ".....ohhhhoorr..",
-    "....ohhhhhho.r..",
-    "....ohffffho....",
-    "....ofeffefo..o.",
-    "....offffffo.of.",
-    ".....offffo.of..",
-    ".....occccco.o..",
-    "....ofcccccco...",
-    "....ofccccco....",
-    ".....occccco....",
-    ".....occccco....",
+    "..rr..oooo..rr..",
+    "..rRooHhhHoorR..",
+    "...ohhhhhhhho...",
+    "..ohhHhhhhHhho..",
+    "..ohHffffffHho..",
+    "..ohfeffffefho..",
+    "..ohfeffffefho..",
+    "...ofrffffrfo.o.",
+    "....offwwffo.ofo",
+    ".....oooooo.ofo.",
+    "....occcccccof..",
+    "...ofcCccccCo...",
+    "...ofcCcccccoo..",
+    "....ooCCCCCo....",
     ".....oppppo.....",
+    ".....opPpPo.....",
     ".....op..po.....",
-    ".....op..po.....",
-    ".....op..po.....",
-    "....obo..obo....",
-    "....ooo..ooo....",
+    ".....oP..Po.....",
+    "....obbo.obbo...",
+    "....oooo.oooo...",
 ]
-# 겁먹은 주민: 움츠러든 어깨, 두 손을 가슴 앞에 모음, 이마의 땀방울
+VILLAGER_CHILD_WAVE = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "..rr..oooo..rr..",
+    "..rRooHhhHoorR..",
+    "...ohhhhhhhho...",
+    "..ohhHhhhhHhho..",
+    "..ohHffffffHho..",
+    "..ohfeffffefho..",
+    "..ohfeffffefho.o",
+    "...ofrffffrfoofo",
+    "....offwwffo.of.",
+    ".....oooooo.of..",
+    "....occcccccof..",
+    "...ofcCccccCo...",
+    "...ofcCcccccoo..",
+    "....ooCCCCCo....",
+    ".....oppppo.....",
+    ".....opPpPo.....",
+    ".....op..po.....",
+    ".....oP..Po.....",
+    "....obbo.obbo...",
+    "....oooo.oooo...",
+]
+VILLAGER_CHILD_MAP = {".": None, "o": "outline", "h": "orange", "H": "crimson", "r": "red", "R": "crimson", "f": "skin", "F": "tan",
+             "e": "outline", "w": "white", "c": "yellow", "C": "orange", "p": "blue", "P": "navy", "b": "brown_dark"}
+VILLAGER_CHILD_MAP["r"] = "red"
+# 겁먹은 주민: 움츠린 어깨, 놀라 벌어진 입, 가슴 앞에 모은 손, 이마의 땀방울
 VILLAGER_AFRAID = [
     "................",
     "................",
-    "................",
-    ".....oooooo..s..",
-    "....ohhhhhho.s..",
-    "...ohhhhhhhho...",
-    "...ohffffffho...",
-    "....ofoffofo....",
+    "....oooooooo..s.",
+    "...ohhhhHhhho.s.",
+    "..ohhHhhhhhHhos.",
+    "..ohHhhhhhhhHho.",
+    "..ohffffffffho..",
+    "..ofeeffffeefo..",
+    "..offeffffefFo..",
+    "...offffFfffo...",
+    "...offfoofffo...",
     "....offffffo....",
-    "....offoofffo...",
-    ".....offffo.....",
-    "...occcffccco...",
-    "..occcffffccco..",
-    "..occcffffccco..",
-    "...occcccccco...",
-    "...occcccccco...",
-    "....occcccco....",
-    "....opppppppo...",
-    "....oppo.oppo...",
-    "....oppo.oppo...",
-    "...oppo..oppo...",
-    "...oppo..oppo...",
-    "..obbo...obbo...",
-    "..oooo...oooo...",
+    "...oCooffooCo...",
+    "..oCcCoffoCcCo..",
+    "..oCcccffcccCo..",
+    "..oCccffffccCo..",
+    "...oCccffccCo...",
+    "...oCcccccccCo..",
+    "...oggggggggo...",
+    "...oggGo.oGggo..",
+    "...oggGo.oGggo..",
+    "..oggGo..oGggo..",
+    "..obbbo..obbbo..",
+    "..ooooo..ooooo..",
 ]
+VILLAGER_AFRAID_MAP = {".": None, "o": "outline", "h": "pale", "H": "stone_light", "f": "skin", "F": "tan", "e": "outline",
+              "s": "sky", "c": "green", "C": "green_dark", "g": "moss", "G": "canopy_deep", "b": "brown_dark"}
 
 RUBBLE_A = [
     "................",
@@ -3400,30 +3438,21 @@ def build_story_props() -> None:
         cv.set(2 - k, 12, c("cyan"))
         return cv
 
-    def villager24(rows: list[str], cmap: dict, idle: str = "bob") -> list[Canvas]:
+    def villager24(rows: list[str], cmap: dict, idle: str = "bob", alt: list[str] | None = None) -> list[Canvas]:
         assert len(rows) == 24 and all(len(r) == 16 for r in rows), "주민 그림 크기"
-        base_map = {".": None, "o": "outline", "f": "skin", "e": "outline", "b": "brown_dark"}
-        base_map.update(cmap)
-        base = Canvas.from_rows(rows, base_map)
+        base = Canvas.from_rows(rows, cmap)
         if idle == "shake":   # 겁먹은 주민: 좌우로 떤다
             return [base, base.moved(1, 0), base, base.moved(-1, 0)]
-        if idle == "wave":    # 아이: 손을 흔든다 (팔이 한 칸 올라간다)
-            other = base.copy()
-            for y, x in ((10, 14), (11, 13), (12, 12), (11, 14), (12, 13)):
-                other.set(x, y, None)
-            other.set(14, 9, c("outline"))
-            other.set(14, 10, c("skin"))
-            other.set(13, 11, c("outline"))
-            other.set(12, 12, c("outline"))
-            return [base, other]
-        # 숨쉬기: 몸통이 한 칸 내려앉았다 올라온다
-        return [base, base.shift_rows(1, 16, 1)]
+        if alt is not None:   # 두 번째 그림을 따로 그린 것 (아이: 손 흔들기)
+            return [base, Canvas.from_rows(alt, cmap)]
+        # 숨쉬기: 머리·몸통이 한 칸 내려앉았다 올라온다 (발은 그대로)
+        return [base, base.shift_rows(1, 17, 1)]
 
-    v_miner = villager24(VILLAGER_MINER, {"Y": "yellow", "w": "white", "c": "brown", "p": "navy", "k": "stone_light"})
-    v_miner[1].set(8, 3, c("orange"))     # 등불이 깜빡인다
-    v_homeless = villager24(VILLAGER_HOMELESS, {"h": "brown_dark", "c": "stone", "d": "stone_dark", "p": "brown", "S": "tan"})
-    v_child = villager24(VILLAGER_CHILD, {"h": "orange", "c": "red", "p": "navy", "r": "red"}, "wave")
-    v_afraid = villager24(VILLAGER_AFRAID, {"h": "pale", "c": "green", "p": "green_dark", "s": "sky"}, "shake")
+    v_miner = villager24(VILLAGER_MINER, VILLAGER_MINER_MAP)
+    v_miner[1].set(7, 5, c("orange"))     # 등불이 깜빡인다
+    v_homeless = villager24(VILLAGER_HOMELESS, VILLAGER_HOMELESS_MAP)
+    v_child = villager24(VILLAGER_CHILD, VILLAGER_CHILD_MAP, "wave", VILLAGER_CHILD_WAVE)
+    v_afraid = villager24(VILLAGER_AFRAID, VILLAGER_AFRAID_MAP, "shake")
     save_sheet("villagers", 16, 24, [
         ("npc_miner", v_miner, 1.5, True),
         ("npc_homeless", v_homeless, 1.5, True),
