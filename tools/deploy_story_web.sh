@@ -19,8 +19,9 @@ TMP="$(mktemp -d)"
 trap 'git -C "$ROOT" worktree remove --force "$TMP" >/dev/null 2>&1 || true' EXIT
 git fetch -q origin gh-pages
 git worktree add -q --detach "$TMP" origin/gh-pages
-rm -rf "$TMP/story"
+# story/download/ (Windows exe, tools/deploy_story_exe.sh) 는 남기고 웹 파일만 바꾼다
 mkdir -p "$TMP/story"
+find "$TMP/story" -mindepth 1 -maxdepth 1 ! -name download -exec rm -rf {} +
 cp "$OUT"/index.* "$TMP/story/"
 rm -f "$TMP/story/"*.import
 # 브라우저가 예전 게임 데이터(index.pck)를 기억해 옛 버전이 뜨지 않게, 버전마다 파일 이름을 바꾼다
