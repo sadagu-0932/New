@@ -18,9 +18,32 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           files="demo-windows.zip demo-linux.tar.gz"
           if [ -f demo.apk ]; then files="$files demo.apk"; fi
-          if [ -f demo-story-windows.zip ]; then files="$files demo-story-windows.zip"; fi
           gh release create latest $files \
             --target "$GITHUB_SHA" \
             --title "demo 최신 버전 ($(cat VERSION))" \
             --notes-file NOTES.md \
             --latest
+  # --- story-release ---
+  # 스토리판 릴리스 (story-mode 의 tools/deploy_story_exe.sh 가 이 일을 넣는다). 스피드런판 "latest" 와 따로
+  story-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 스토리판 릴리스 (story-v<버전>)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f STORY_VERSION ] || [ ! -f demo-story-windows.zip ]; then exit 0; fi
+          v="$(cat STORY_VERSION)"
+          tag="story-v$v"
+          unzip -o -q demo-story-windows.zip demo-story.exe
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" demo-story-windows.zip demo-story.exe --clobber
+            gh release edit "$tag" --notes-file STORY_NOTES.md
+          else
+            gh release create "$tag" demo-story-windows.zip demo-story.exe \
+              --target "$GITHUB_SHA" \
+              --title "스토리판 v$v" \
+              --notes-file STORY_NOTES.md \
+              --latest=false
+          fi
