@@ -315,12 +315,15 @@ func test_wake_in_lab() -> void:
 		and main._fade.color.a <= 0.0, "부서진 벽으로 나가면 바깥 마당 — 연구소 문 바로 아래에서 밝아짐")
 	check(_zone() == "lab" and tracker.current() != null and tracker.current().id == "village",
 		"밖에 나오면 다음 목표 (%s)" % [tracker.current_text()])
-	# 문 앞에서 위로 밀면 (문으로 걸어 들어가듯) 다시 연구소 안 — 부서진 벽 앞에 선다
+	# 문 앞에서 위로 밀기만 해서는 들어가지 않는다 → E 를 누르면 다시 연구소 안 — 부서진 벽 앞에 선다
 	lv = _lv()
 	input.push(Vector2.UP, 20)
+	await step(24)
+	check(_lv() == lv, "문 앞에서 밀기만 해서는 들어가지 않음")
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
 	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == lab, 120)
 	_scripted()
-	check(Story.area == "lab" and _p().global_position.distance_to(lab.spawn_position(1)) < 4.0, "문 앞에서 위로 밀면 다시 연구소 안 (부서진 벽 앞)")
+	check(Story.area == "lab" and _p().global_position.distance_to(lab.spawn_position(1)) < 4.0, "문 앞에서 E → 다시 연구소 안 (부서진 벽 앞)")
 	main.travel("world", 0)
 	_scripted()
 	await step(3)
@@ -446,9 +449,15 @@ func test_waystone() -> void:
 	p.ammo.set_current(1)
 	var before := int(StorySave.latest()["seq"])
 	_toasts.clear()
+	_stories.clear()
+	Story.flags.erase("tip_teleport")
 	p.teleport(stone.global_position + Vector2(0, 10))
 	await step(3)
 	check(stone.active and Story.waystones == ["lab_exit"], "닿으면 켜짐")
+	check(_stories.count("tip_teleport") == 1 and DB.story.lines.has("tip_teleport")
+		and Story.has_flag("tip_teleport"), "처음 켠 웨이스톤 → 순간이동 안내가 흘러감")
+	check((StorySave.latest()["state"]["story"]["flags"] as Dictionary).has("tip_teleport"), "안내를 본 것이 저장됨 (불러와도 다시 안 뜸)")
+	check(UiText.for_device("{map} 지도").begins_with("[%s]" % Settings.key_name(&"map")), "안내의 지도 키 이름")
 	check(p.health.current == p.health.maximum and p.ammo.current == p.ammo.maximum, "켜면 회복 (체력·탄약)")
 	check(int(StorySave.latest()["seq"]) == before + 1 and StorySave.latest()["kind"] == "auto", "켜면 자동저장")
 	check(StorySave.latest()["state"]["story"]["waystones"] == ["lab_exit"], "저장에 켠 웨이스톤이 들어감")
@@ -580,11 +589,14 @@ func test_house_interior() -> void:
 	await step(5)
 	check(door._prompt.visible and door._prompt.text.contains("들어가기") and _lv() == lv, "문 앞에 서면 '들어가기' 표시: %s" % door._prompt.text)
 	input.push(Vector2.UP, 14)
+	await step(16)
+	check(_lv() == lv and door._prompt.text.begins_with("[%s]" % Settings.key_name(&"interact")), "밀기만 해서는 안 들어감 · '[E] 들어가기'")
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
 	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == inside, 120)
 	_scripted()
 	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
 	check(Story.area == "house_1" and _p().global_position.distance_to(inside.spawn_position(0)) < 4.0 and main._fade.color.a <= 0.0,
-		"위로 밀면 그 집 안 — 화면이 어두워졌다가 밝아짐")
+		"E 를 누르면 그 집 안 — 화면이 어두워졌다가 밝아짐")
 	check(_props(Furniture).size() >= 8 and _lv().nature == null and _toasts.has(inside.display_name),
 		"집 안: 가구 %d개, 바깥 그림 없음, 장소 이름 알림" % _props(Furniture).size())
 	# 가구는 지나갈 수 없다 (침대·식탁·통 …), 깔개는 밟고 지나간다
@@ -601,14 +613,17 @@ func test_house_interior() -> void:
 	check(MapPanel.world() == world, "건물 안에서 여는 지도는 바깥 세상 지도")
 	# 아래 출입구(E)로 걸어 나가면 바깥 — 그 집 문 바로 아래
 	lv = _lv()
-	# 바깥 쪽(아래)으로 잠깐 밀어도 나간다 (바깥 쪽 가장자리는 막혀 있어 빈 곳으로 걸어 나가지 않음)
+	# 바깥 쪽(아래)으로 밀기만 해서는 나가지 않고 (가장자리는 막혀 있음) E 를 눌러야 나간다
 	_p().teleport(LevelMap.cell_center(inside.landmark("exit") + Vector2i.UP))
 	input.push(Vector2.DOWN, 30)
+	await step(34)
+	check(_lv() == lv, "출입구에서 밀기만 해서는 나가지 않음")
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
 	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area == world, 120)
 	_scripted()
 	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
 	check(Story.area == "world" and _p().global_position.distance_to(LevelMap.cell_center(door_cell + Vector2i.DOWN)) < 4.0,
-		"아래로 나가면 바깥 세상 — 그 집 문 바로 아래")
+		"E 로 나가면 바깥 세상 — 그 집 문 바로 아래")
 	# 저장된 자리가 지금은 벽 속이면 (예전 저장의 연구소 단지 자리가 지금은 건물 안) 가장 가까운 바닥에서 시작
 	var inside_wall := LevelMap.cell_center(world.landmark("lab_door") + Vector2i(0, -3))
 	check(world.level_map().is_wall(world.landmark("lab_door") + Vector2i(0, -3)), "연구소 건물 안은 벽")
@@ -623,14 +638,29 @@ func test_house_interior() -> void:
 func test_map_and_teleport() -> void:
 	var panel: MapPanel = main.map_panel
 	var stone := _waystone("village")
+	_stories.clear()
 	_p().teleport(stone.global_position + Vector2(0, 10))
 	await step(3)
+	check(not _stories.has("tip_teleport"), "두 번째 웨이스톤부터는 순간이동 안내 없음")
 	check(Story.waystones.has("village") and MapPanel.reveal_circles().size() == Story.waystones.size() + 1 and MapPanel.is_revealed(world.landmark("village_center"))
 		and MapPanel.revealed_zones().has("village"), "광산촌 탑 → 그 둘레가 둥글게 밝혀짐")
 	check(MapPanel.is_revealed(world.landmark("trail_start")), "마을 둘레 숲(길 들머리)까지 밝혀짐")
 	# 이웃한 원은 겹쳐서 이어진다: 연구소 원과 광산촌 원 사이 철길 가운데도 밝혀짐
 	check(MapPanel.is_revealed(world.landmark("rail_mid")), "연구소 원과 광산촌 원이 자연스럽게 이어짐 (철길 가운데도 밝혀짐)")
 	check(panel.open() and get_tree().paused, "지도 열기 (게임 일시정지)")
+	check(MapPanel.VIEW == Rect2(0, 0, 320, 180), "지도가 화면 전체")
+	var fit_size := MapPanel.world_size()
+	check(panel.zoom_index == 0 and fit_size.x <= 320.5 and fit_size.y <= 180.5 and (fit_size.x >= 319.5 or fit_size.y >= 179.5), "열면 세상 전체가 한 화면에 (%s)" % fit_size)
+	panel.press_zoom_button(0)
+	check(panel.zoom_index == 1, "＋ 단추 → 크게")
+	panel.press_zoom_button(0)
+	panel.press_zoom_button(1)
+	check(panel.zoom_index == 1, "－ 단추 → 작게")
+	panel.toggle_whole()
+	check(panel.zoom_index == 0, "F(전체 단추) → 세상 전체")
+	panel.toggle_whole()
+	check(panel.zoom_index == 1, "다시 F → 보던 크기로")
+	panel.set_zoom(0)
 	check(panel.targets.size() == 2, "순간이동할 수 있는 곳 = 켠 탑 2곳")
 	check(MapPanel.zone_label(world.zone("lab")) == "연구소" and MapPanel.zone_label(world.zone("golem_lair")) == ""
 		and MapPanel.zone_label(world.zones_in_group("highland")[0]) == "", "가려진 지역은 이름도 가려짐")
@@ -673,6 +703,10 @@ func test_map_and_teleport() -> void:
 	panel.set_zoom(panel.zoom_index - 1, anchor)
 	check((panel.cell_at(anchor) - before_cell).length() <= 1.5, "휠로 크기를 바꿔도 마우스가 가리키던 곳은 그 자리에")
 	panel.set_zoom(start_zoom)
+	# 이 아래는 크게 본 지도에서 (열 때는 전체 보기라 끌 곳이 없다): 예전 처음 크기 map_tile_px 단계로
+	var levels := MapPanel.zoom_levels()
+	panel.set_zoom(levels.find(float(DB.story.map_tile_px)))
+	check(MapPanel.tile_px() == float(DB.story.map_tile_px), "크게 보기 (한 칸 %.0f px)" % MapPanel.tile_px())
 	# 끌어서 움직이기 (마우스)
 	panel.center_on(MapPanel.world_size() * 0.5)
 	var cam: Vector2 = panel.camera

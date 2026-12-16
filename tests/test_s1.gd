@@ -15,9 +15,11 @@ func run_all() -> void:
 	test_config()
 	test_texts()
 	await test_title()
+	test_updater()
 	await test_name_entry()
 	await test_story_triggers_and_log()
 	await test_pass_conditions()
+	await test_prologue_reload()
 	await test_no_instant_restart()
 	await test_skill_change_outside_combat()
 	await test_prologue_ending()
@@ -118,6 +120,24 @@ func test_title() -> void:
 
 
 ## 처음 켤 때 이름 정하기 (타이틀 전, 한 번 정하면 바꿀 수 없음)
+## Windows exe 업데이트: 버전 비교와 릴리스 고르기 (네트워크 없이 확인)
+func test_updater() -> void:
+	check(UpdateChecker.compare("0.10.0", "0.9.1") == 1 and UpdateChecker.compare("0.2.0", "0.2") == 0 and UpdateChecker.compare("0.2.0", "1.0.0") == -1, "버전 비교 (숫자로)")
+	check(not UpdateChecker.current_version().is_empty() and UpdateChecker.current_version() != "0.0.0", "지금 버전이 있음 (%s)" % UpdateChecker.current_version())
+	check(not UpdateChecker.supported(), "에디터·테스트에서는 업데이트 확인을 하지 않음")
+	var asset := {"name": DB.story.update_asset, "browser_download_url": "https://example.invalid/new.exe"}
+	var releases := [
+		{"tag_name": "latest", "assets": [asset], "html_url": "a"},
+		{"tag_name": DB.story.update_tag_prefix + "0.9.0", "assets": [asset], "html_url": "b"},
+		{"tag_name": DB.story.update_tag_prefix + "0.10.0", "assets": [asset], "html_url": "c"},
+		{"tag_name": DB.story.update_tag_prefix + "0.11.0", "assets": [], "html_url": "d"},
+		{"tag_name": DB.story.update_tag_prefix + "0.12.0", "assets": [asset], "html_url": "e", "draft": true},
+	]
+	var best := UpdateChecker.pick_latest(releases)
+	check(best.get("version", "") == "0.10.0" and best.get("page", "") == "c", "스토리판 태그 중 exe 가 붙은 가장 새 릴리스 (스피드런판 latest·초안 제외): %s" % [best])
+	check(InputMap.has_action(&"update_game"), "업데이트 키 동작이 있음")
+
+
 func test_name_entry() -> void:
 	var keep := Settings.player_name
 	Settings.player_name = ""
@@ -240,6 +260,37 @@ func test_pass_conditions() -> void:
 	hints.queue_free()
 	corner.queue_free()
 	log_view.queue_free()
+	level.queue_free()
+	level = null
+	await step(1)
+
+
+## 프롤로그도 전투 밖에서 탄을 다 쓰면 재장전된다. 근접 구간(탄약 0 으로 시작)에서만 꺼져 있고, 지나면 다시 켜진다
+func test_prologue_reload() -> void:
+	await new_tutorial_level(DB.story.prologue)
+	await step(2)
+	var d := level.director
+	var p := level.player
+	var wait := roundi(DB.story.auto_reload_seconds * 60.0) + 10
+	var melee_k := 0
+	for i in DB.story.prologue.sections.size():
+		if DB.story.prologue.sections[i].no_auto_reload:
+			melee_k = i + 1
+	check(melee_k > 0 and DB.story.prologue.sections[melee_k - 1].drain_ammo, "근접 구간(탄약 0 으로 시작)만 자동 재장전 없음 (%d구간)" % melee_k)
+	for k: int in [1, melee_k, melee_k + 1]:
+		# 구간 안의 적이 플레이어를 보지 않게 모두 치운다 (전투 밖)
+		for sec: int in d._contents:
+			for e: Variant in d.contents(sec)["enemies"]:
+				if is_instance_valid(e):
+					(e as Enemy).queue_free()
+		p.teleport(LevelMap.cell_center(level.map.section_cells[k] + Vector2i(1, 0)))
+		await step(3)
+		p.ammo.set_current(0)
+		await step(wait)
+		if k == melee_k:
+			check(d.section == k and p.ammo.current == 0, "%d구간(근접): 탄을 다 써도 재장전 안 됨 → 근접으로 되찾기" % k)
+		else:
+			check(d.section == k and p.ammo.current == p.ammo.maximum, "%d구간: 전투 밖에서 탄을 다 쓰면 재장전 (%d/%d)" % [k, p.ammo.current, p.ammo.maximum])
 	level.queue_free()
 	level = null
 	await step(1)

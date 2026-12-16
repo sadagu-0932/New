@@ -28,6 +28,8 @@ var _command: String = ""
 var _done: Dictionary = {}
 ## 탄약이 0 이라 탄약 안내를 덧붙이는 중
 var _ammo_hint: bool = false
+## 스토리판 프롤로그: 전투 밖 자동 재장전까지 남은 틱 (AreaDirector.step_reload)
+var reload_ticks: int = -1
 
 
 func _init(owner_level: Level, tutorial: TutorialData) -> void:
@@ -94,11 +96,24 @@ func _physics_process(_delta: float) -> void:
 	# 순간이동·디버그 이동으로 여러 구간을 한 번에 넘어도 차례대로 모두 입장 처리
 	while player and _start_x.has(section + 1) and player.global_position.x >= _start_x[section + 1]:
 		_enter(section + 1)
+	_tick_reload(player)
 	if _hint_hide_timer >= 0:
 		_hint_hide_timer -= 1
 		if _hint_hide_timer < 0:
 			_command = ""
 			_refresh_hint()
+
+
+## 스토리판 프롤로그도 바깥 세상처럼 전투 밖에서 탄을 다 쓰면 재장전된다.
+## 근접 구간(no_auto_reload)에서는 끈다 — 근접으로 탄약을 되찾는 법을 익히게. 그 구간을 지나면 다시 켜진다
+func _tick_reload(player: Player) -> void:
+	if not Game.config.story_mode or player == null:
+		return
+	var sd := _section_data(section)
+	if sd != null and sd.no_auto_reload:
+		reload_ticks = -1
+		return
+	reload_ticks = AreaDirector.step_reload(player, get_tree(), reload_ticks)
 
 
 func _enter(k: int) -> void:

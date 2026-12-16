@@ -100,23 +100,27 @@ func _tick_ammo_hint(player: Player) -> void:
 
 ## 전투 중이 아니면 일정 시간마다 탄창을 가득 채운다 (data/story.tres 의 auto_reload_seconds)
 func _tick_reload(player: Player) -> void:
+	reload_ticks = step_reload(player, get_tree(), reload_ticks)
+
+
+## 자동 재장전 한 틱 (바깥 세상·프롤로그가 같이 쓴다). 남은 틱을 돌려준다 (-1 = 아직 세기 전)
+## 탄을 전부 쓴 뒤 전투 밖에서 auto_reload_seconds 가 지나면 탄창이 가득 찬다
+static func step_reload(player: Player, tree: SceneTree, ticks: int) -> int:
 	var interval := int(DB.story.auto_reload_seconds * Game.config.tick_rate)
-	if interval <= 0 or player.is_dead():
-		return
-	if reload_ticks < 0 or CombatState.in_combat(get_tree()):
-		reload_ticks = interval      # 전투 중이면 처음부터 다시 센다
-		return
+	if interval <= 0 or player == null or player.is_dead():
+		return ticks
+	if ticks < 0 or CombatState.in_combat(tree):
+		return interval      # 전투 중이면 처음부터 다시 센다
 	# 탄을 전부 쓴 뒤에만 센다 (남아 있으면 처음부터 다시) → 0발이 되고 interval 뒤에 가득 찬다
 	if player.ammo.current > 0:
-		reload_ticks = interval
-		return
-	reload_ticks -= 1
-	if reload_ticks > 0:
-		return
-	reload_ticks = interval
+		return interval
+	ticks -= 1
+	if ticks > 0:
+		return ticks
 	player.ammo.set_current(player.ammo.maximum)
 	Events.toast.emit(DB.story.text_reloaded)
 	Audio.play("ui_confirm")
+	return interval
 
 
 func _exit_tree() -> void:

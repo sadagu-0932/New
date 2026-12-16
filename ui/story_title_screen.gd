@@ -23,6 +23,10 @@ var settings_panel: SettingsPanel
 var _root: Control
 var _labels: Array[Label] = []
 var _name: Label
+## 새 버전 확인 (Windows exe 만) · 그 한 줄 · 지금 버전
+var updater: UpdateChecker
+var _update_label: Label
+var _version: Label
 
 
 func _ready() -> void:
@@ -66,6 +70,25 @@ func _ready() -> void:
 		label.mouse_entered.connect(_select.bind(i))
 		_root.add_child(label)
 		_labels.append(label)
+	# 업데이트 한 줄 (새 버전이 있을 때만 보인다, 누르면 받는다) + 오른쪽 아래 지금 버전
+	_update_label = UiText.make_label()
+	_update_label.position = Vector2(0, 138)
+	_update_label.size = Vector2(320, 12)
+	_update_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_label.add_theme_color_override(&"font_color", Color(0.55, 0.9, 0.5))
+	_update_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_update_label.gui_input.connect(_on_update_input)
+	_update_label.visible = false
+	_root.add_child(_update_label)
+	_version = UiText.make_label(DB.story.text_version % UpdateChecker.current_version())
+	_version.position = Vector2(220, 166)
+	_version.size = Vector2(96, 12)
+	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_version.modulate.a = 0.5
+	_root.add_child(_version)
+	updater = UpdateChecker.new()
+	updater.changed.connect(_refresh_update)
+	add_child(updater)
 	# 타이틀(99) 위에 뜬다
 	settings_panel = SettingsPanel.new(layer)
 	add_child(settings_panel)
@@ -80,6 +103,24 @@ func set_visible_screen(value: bool) -> void:
 		_refresh()
 	else:
 		settings_panel.close()
+
+
+func _refresh_update() -> void:
+	var text := updater.status_text()
+	_update_label.text = text
+	_update_label.visible = not text.is_empty()
+
+
+func _on_update_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and not settings_panel.is_open:
+		_start_update()
+
+
+func _start_update() -> void:
+	if updater.state == UpdateChecker.State.AVAILABLE:
+		Audio.play("ui_confirm")
+		updater.download()
 
 
 func is_showing() -> bool:
@@ -142,6 +183,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move(-1)
 	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
 		_move(1)
+	elif event.is_action_pressed(&"update_game"):
+		_start_update()
 	elif event.is_action_released(&"menu_confirm") or event.is_action_released(&"dodge"):
 		# 뗄 때 확정 → 확정 키가 곧바로 게임 입력(회피)으로 이어지지 않게
 		activate(selected)

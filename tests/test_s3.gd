@@ -325,8 +325,21 @@ func test_combat_lock() -> void:
 	check(inv.skill_ids[0] == "shockwave", "전투 중에는 스킬 지정 불가")
 	p.health.current = 1
 	panel.select(InventoryPanel.KIND_BAG, "heal_vial")
+	var vials := inv.count("heal_vial")
 	panel.activate()
-	check(p.health.current == 1 + 2 * Player.hp_unit(), "전투 중에도 소모품은 사용 가능")
+	check(panel.confirming and p.health.current == 1 and inv.count("heal_vial") == vials, "쓰기 전에 사용 확인 창 (아직 안 씀)")
+	panel.answer_confirm(false)
+	check(not panel.confirming and p.health.current == 1 and inv.count("heal_vial") == vials, "아니오 → 쓰지 않고 그대로 남음")
+	panel.activate()
+	panel.confirm_choice = 1
+	_key(&"menu_confirm")
+	check(not panel.confirming and inv.count("heal_vial") == vials, "키보드: 아니오 고르고 Enter → 그대로")
+	panel.activate()
+	_key(&"pause")
+	check(not panel.confirming and panel.is_open and inv.count("heal_vial") == vials, "Esc → 확인 창만 닫힘 (인벤토리는 그대로)")
+	panel.activate()
+	_key(&"menu_confirm")
+	check(p.health.current == 1 + 2 * Player.hp_unit() and inv.count("heal_vial") == vials - 1, "예 → 사용 (전투 중에도 소모품은 사용 가능)")
 	panel.close()
 	check(not get_tree().paused, "닫으면 다시 진행")
 	e.dead = true
@@ -484,3 +497,11 @@ func test_speedrun_rules_unchanged() -> void:
 	level = null
 	DB.game_config.story_mode = true
 	await step(1)
+
+
+## 그 동작의 키를 한 번 누른 것처럼 (인벤토리 창 입력 확인용)
+func _key(action: StringName) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	main.inventory_panel._unhandled_input(ev)

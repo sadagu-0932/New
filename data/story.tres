@@ -82,6 +82,15 @@ text_name_confirm = "「%s」(으)로 정할까요?\n정하면 바꿀 수 없어
 text_name_yes = "정하기"
 text_name_no = "다시 쓰기"
 title_name_text = "%s"
+update_repo = "sadagu-0932/New"
+update_tag_prefix = "story-v"
+update_asset = "demo-story.exe"
+update_min_bytes = 10000000
+text_version = "v%s"
+text_update_available = "새 버전 v%s — [%s] 또는 클릭해서 업데이트"
+text_update_downloading = "새 버전 받는 중 %d%%"
+text_update_check_failed = ""
+text_update_failed = "업데이트 실패 — 릴리스 페이지에서 직접 받아 주세요"
 prologue = ExtResource("prologue")
 prologue_dark_seconds = 2.5
 prologue_wake_seconds = 2.0
@@ -113,7 +122,8 @@ lines = {
 "village_enter": ["언덕 아래, 불빛. 사람이 사는 곳이다"],
 "forest_enter": ["나무가 길처럼 쓰러져 있다. 저것이 지나간 자리"],
 "lair_enter": ["저것이 있다. 시험장에서 마주친 그것이다"],
-"read:golem_record": ["골렘은 — 이식 실험 중 폭주한 실험체였다", "그리고 연구소는 여기 하나가 아니다"]
+"read:golem_record": ["골렘은 — 이식 실험 중 폭주한 실험체였다", "그리고 연구소는 여기 하나가 아니다"],
+"tip_teleport": ["웨이스톤이 몸속 마석에 새겨졌다", "켠 웨이스톤끼리는 순간이동할 수 있다", "{map} 지도 → 탑을 눌러 「여기로 순간이동」"]
 }
 line_ticks = 150
 combat_radius = 140.0
@@ -161,7 +171,8 @@ text_checkpoint = "구역 입구에서 다시"
 objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_leave_lab"), SubResource("obj_village"), SubResource("obj_trail"), SubResource("obj_golem"), SubResource("obj_record"), SubResource("obj_read")])
 objective_prefix = "▶ "
 objective_reach_px = 40.0
-objective_edge_margin = 10.0
-objective_marker_height = 22.0
+objective_edge_margin = 14.0
+objective_marker_height = 28.0
 objective_marker_bob = 2.0
 objective_marker_period = 0.8
+objective_arrow_scale = 2

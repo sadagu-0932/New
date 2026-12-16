@@ -36,6 +36,17 @@ extends Resource
 @export var text_name_no: String = ""
 ## 타이틀 아래에 보이는 이름 (%s = 이름)
 @export var title_name_text: String = ""
+## Windows exe 업데이트 (UpdateChecker): GitHub 저장소 "주인/이름" · 스토리판 릴리스 태그 앞부분 · 받을 파일 이름 · 받은 파일이 이보다 작으면 실패로 본다
+@export var update_repo: String = ""
+@export var update_tag_prefix: String = ""
+@export var update_asset: String = ""
+@export var update_min_bytes: int = 0
+## 타이틀 글: 지금 버전 (%s) · 새 버전 있음 (%s 버전, %s 키) · 받는 중 (%d 퍼센트) · 확인 실패 · 받기 실패
+@export var text_version: String = ""
+@export var text_update_available: String = ""
+@export var text_update_downloading: String = ""
+@export var text_update_check_failed: String = ""
+@export var text_update_failed: String = ""
 @export_group("")
 ## 프롤로그(연구소 지하) 맵. 스피드런판 튜토리얼과 따로 둔다 (기술을 자연스럽게 익히게 다시 짠 것)
 @export var prologue: TutorialData
@@ -149,3 +160,5 @@ extends Resource
 @export var objective_marker_height: float = 0.0
 @export var objective_marker_bob: float = 0.0
 @export var objective_marker_period: float = 0.0
+## 목표 화살표를 몇 배로 그릴지 (정수 배율 → 도트가 흐려지지 않고 또렷하게 커진다)
+@export var objective_arrow_scale: int = 1

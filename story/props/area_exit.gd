@@ -3,7 +3,7 @@ extends Node2D
 ## 지역 출입구 (맵 글자 'E'). 플레이어가 밟으면 Events.area_exit_entered. 그림은 없다 (맵의 길이 곧 출입구).
 ## 잠긴 출입구(required_flag)는 밟고 있는 동안 하단에 글을 보여준다.
 ## 건물 안(동물의 숲처럼 따로 떨어진 공간)의 출입구는 건물 문과 똑같이: 출입구 칸에 서면 "E 나가기"가 뜨고,
-## E 를 누르거나 바깥 쪽으로 잠깐(door_push_ticks) 밀면 나간다. 바깥 쪽 가장자리는 막혀 있다 (검은 빈 곳으로 걸어 나가지 않게).
+## E(상호작용 키)를 눌러야 나간다. 바깥 쪽 가장자리는 막혀 있다 (검은 빈 곳으로 걸어 나가지 않게).
 ## 출입구로 바깥 빛이 방 안쪽으로 스며든다 (data/story.tres 의 exit_light_*).
 ## 바깥 쪽 = 이웃 칸 중 빈 곳(맵 밖·검은 빈 곳). 집은 아래, 연구소의 부서진 벽은 옆.
 
@@ -12,8 +12,6 @@ var _inside: bool = false
 ## 건물 안 출입구면 바깥 쪽 방향 (아니면 0 → 밟기만 해도 넘어가는 출입구)
 var _out: Vector2i = Vector2i.ZERO
 var _prompt: Label
-## 바깥 쪽으로 밀고 있는 틱
-var _push: int = 0
 
 
 func _ready() -> void:
@@ -101,18 +99,16 @@ func _physics_process(_delta: float) -> void:
 		Events.area_exit_entered.emit(data)
 
 
-## 건물 안 출입구: 서 있으면 글, E 또는 바깥 쪽으로 밀기 → 나간다
+## 건물 안 출입구: 서 있으면 글, E → 나간다
 func _door_process(near: bool) -> void:
 	if near != _prompt.visible:
-		var key: String = str(DB.touch.text_map.get("E", "[사용]")) if TouchControls.is_enabled() else Settings.key_name(&"interact")
+		var key: String = str(DB.touch.text_map.get("E", "[사용]")) if TouchControls.is_enabled() else "[%s]" % Settings.key_name(&"interact")
 		_prompt.text = DB.story.text_exit_door % key
 		_prompt.visible = near
 	if not near:
-		_push = 0
 		return
 	var input := PlayerInput.current
-	_push = _push + 1 if input.move.dot(Vector2(_out)) > 0.5 else 0
-	if input.is_pressed(InputFrame.INTERACT) or _push >= DB.story.door_push_ticks:
-		_push = 0
+	# 상호작용 키를 눌러야만 나간다 (밀기만으로는 넘어가지 않는다)
+	if input.is_pressed(InputFrame.INTERACT):
 		_prompt.visible = false
 		Events.area_exit_entered.emit(data)

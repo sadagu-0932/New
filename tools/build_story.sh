@@ -6,6 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p export
+# exe 파일 정보의 버전을 project.godot 의 application/config/version 에 맞춘다 (UpdateChecker 가 비교하는 버전)
+VER="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+sed -i "0,/application\/file_version=.*/s//application\/file_version=\"$VER.0\"/; 0,/application\/product_version=.*/s//application\/product_version=\"$VER.0\"/" export_presets.cfg
 godot --headless --path . --import >/dev/null 2>&1 || true
 godot --headless --path . --export-release "Windows Desktop" export/demo-story.exe
 (cd export && rm -f demo-story-windows.zip && zip -q demo-story-windows.zip demo-story.exe)

@@ -27,12 +27,25 @@ const KEY_WORDS: Array = [["WASD", ""], ["Space", "dodge"], ["좌클릭", "shoot
 ## - 터치 기기(APK·폰 브라우저): 키보드·마우스 말을 터치 버튼 이름으로 (목록은 data/touch.tres 의 text_map)
 ## - PC: 글 속 기본 키 이름을 지금 설정된 키 이름으로
 ## 글 속 {name} → 주인공 이름 (대사·제어 기록 글에 쓴다)
+## 한국어 조사: 마지막 글자에 받침이 있으면 with_final, 없으면 without ("약병" → "을", "탄창" → "을", "포션" → "을")
+static func josa(word: String, with_final: String, without: String) -> String:
+	if word.is_empty():
+		return without
+	var code := word.unicode_at(word.length() - 1)
+	if code < 0xAC00 or code > 0xD7A3:
+		return without
+	return with_final if (code - 0xAC00) % 28 != 0 else without
+
+
 static func fill_name(text: String) -> String:
 	return text.replace("{name}", Settings.player_name) if text.contains("{name}") else text
 
 
 static func for_device(text: String) -> String:
 	text = fill_name(text)
+	# {map} → 지도 키 (터치는 지도 버튼 이름)
+	if text.contains("{map}"):
+		text = text.replace("{map}", str(DB.touch.text_map.get("{map}", "[지도]")) if TouchControls.is_enabled() else "[%s]" % Settings.key_name(&"map"))
 	if TouchControls.is_enabled():
 		var map := DB.touch.text_map
 		for from: String in map:

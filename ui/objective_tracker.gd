@@ -156,15 +156,17 @@ func _draw_markers() -> void:
 		var period := maxf(DB.story.objective_marker_period, 0.05)
 		var bob := roundf(sin(_time * TAU / period) * DB.story.objective_marker_bob)
 		var at := screen_pos + Vector2(0, -DB.story.objective_marker_height + bob)
+		var k := float(maxi(DB.story.objective_arrow_scale, 1))
 		var half := Vector2(_marker.get_width(), _marker.get_height()) * 0.5
-		if at.y - half.y < margin:
+		var flip := 1.0
+		if at.y - half.y * k < margin:
 			# 목표가 화면 위쪽 끝에 붙어 있으면 표시가 화면 밖으로 나가므로, 목표 아래에서 위를 가리킨다
 			at = screen_pos + Vector2(0, DB.story.objective_marker_height * 0.6 - bob)
-			_canvas.draw_set_transform(at.round(), 0.0, Vector2(1, -1))
-			_canvas.draw_texture(_marker, -half, COLOR)
-			_canvas.draw_set_transform(Vector2.ZERO)
-			return
-		_canvas.draw_texture(_marker, (at - half).round(), COLOR)
+			flip = -1.0
+		# 정수 배율로 키운다 (도트 그대로 또렷하게)
+		_canvas.draw_set_transform(at.round(), 0.0, Vector2(k, k * flip))
+		_canvas.draw_texture(_marker, -half, COLOR)
+		_canvas.draw_set_transform(Vector2.ZERO)
 		return
 	# 화면 밖: 화면 가운데에서 목표 쪽으로 그은 선이 가장자리(여백 안쪽)와 만나는 곳에 화살표
 	var center := view.get_center()
@@ -175,7 +177,8 @@ func _draw_markers() -> void:
 	var ty := INF if is_zero_approx(dir.y) else ((inner.end.y - center.y) if dir.y > 0.0 else (inner.position.y - center.y)) / dir.y
 	var edge := center + dir * minf(tx, ty)
 	var half := Vector2(_arrow.get_width(), _arrow.get_height()) * 0.5
-	_canvas.draw_set_transform(edge.round(), dir.angle())
+	var k := float(maxi(DB.story.objective_arrow_scale, 1))
+	_canvas.draw_set_transform(edge.round(), dir.angle(), Vector2(k, k))
 	_canvas.draw_texture(_arrow, -half, COLOR)
 	_canvas.draw_set_transform(Vector2.ZERO)
 

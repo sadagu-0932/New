@@ -21,6 +21,8 @@ enum GateRule {
 @export var hint_hide_delay_ticks: int = 0
 ## 입장하면 탄약을 0으로 만든다 (근접 구간)
 @export var drain_ammo: bool = false
+## 스토리판 프롤로그: 이 구간에서는 전투 밖 자동 재장전을 끈다 (근접으로 탄약을 되찾는 법을 익히는 구간)
+@export var no_auto_reload: bool = false
 @export var gate_rule: GateRule = GateRule.NONE
 ## 이 구간 표지판(맵 글자 'I')에 쓸 글
 @export_multiline var sign_text: String = ""

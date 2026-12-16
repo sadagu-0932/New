@@ -450,7 +450,11 @@ func enter_area(data: AreaExitData) -> void:
 			Events.toast.emit(a.place_name(_player().global_position)))
 
 
-## 웨이스톤 활성화: 지도에 주변이 밝혀지고, 회복 + 자동저장
+## 처음 웨이스톤을 켰을 때 흘려 보내는 순간이동 안내 (data/story.tres 의 lines 의 같은 id, 진행도 깃발 이름도 같다)
+const TELEPORT_TIP_FLAG := "tip_teleport"
+
+
+## 웨이스톤 활성화: 지도에 주변이 밝혀지고, 체력·탄약 가득 + 자동저장
 func _on_waystone_touched(node: Node2D) -> void:
 	var waystone := node as Waystone
 	var p := _player()
@@ -464,6 +468,10 @@ func _on_waystone_touched(node: Node2D) -> void:
 	Effect.spawn(&"perfect", waystone.global_position, 0.0, 3.0)
 	Audio.play("ui_confirm")
 	# 전투 중에 닿았으면 저장은 건너뛴다 (활성화·회복은 된다)
+	# 처음 켠 웨이스톤: 순간이동 안내를 한 번만 (깃발은 저장된다 → 불러와도 다시 뜨지 않는다)
+	if not Story.has_flag(TELEPORT_TIP_FLAG):
+		Story.set_flag(TELEPORT_TIP_FLAG)
+		Events.story_triggered.emit(TELEPORT_TIP_FLAG)
 	saves.save_auto("waystone")
 	Events.toast.emit(DB.story.text_waystone_activated % Settings.key_name(&"map"))
 

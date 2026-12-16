@@ -6,7 +6,7 @@ extends CanvasLayer
 ##  - 처음엔 출발한 연구소 둘레의 원만 밝혀져 있고, 웨이스톤 탑을 켜면 그 탑을 가운데로 한 둥근 땅이 밝혀진다.
 ##    원의 가장자리는 점점 흐려지고, 원끼리 겹치면 밝혀진 곳이 자연스럽게 이어진다.
 ##    새로 밝혀진 곳은 지도를 열 때 안개가 걷히며 드러난다
-##  - 마우스 휠: 크게/작게 (가장 작게 하면 세상 전체가 한눈에) · 끌기: 지도 움직이기
+##  - 마우스 휠: 크게/작게 (가장 작게 하면 세상 전체가 한눈에) · F: 전체 보기 ↔ 보던 크기 · 끌기: 지도 움직이기
 ##  - 탑 표시는 작게 있다가 마우스가 가까이 오면 커지면서 이름이 뜬다. 그때 누르면 작은 창이 떠서
 ##    순간이동을 고른다 (전투 중·보스방에서는 불가)
 ##  - 빈 곳을 누르면 그 자리에 핀을 꽂는 창이 뜬다. 핀을 누르면 지울 수 있다
@@ -17,7 +17,8 @@ extends CanvasLayer
 signal teleport_requested(waystone_id: String)
 
 ## 지도가 보이는 창 (화면 좌표)
-const VIEW := Rect2(8, 16, 304, 134)
+## 화면 전체가 지도 (제목·안내 글은 지도 위에 어두운 바탕을 깔고 얹는다)
+const VIEW := Rect2(0, 0, 320, 180)
 const COLOR_FOG_A := Color(0.11, 0.1, 0.15)
 ## 안개 그림의 한 점이 덮는 칸 수
 const FOG_STEP := 4
@@ -107,13 +108,6 @@ func _ready() -> void:
 	title.position = Vector2(0, 4)
 	title.size = Vector2(320, 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_root.add_child(title)
-	var frame := ColorRect.new()
-	frame.color = Color(0.77, 0.54, 0.33, 0.9)
-	frame.position = VIEW.position - Vector2.ONE
-	frame.size = VIEW.size + Vector2.ONE * 2.0
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(frame)
 	var clip := Control.new()
 	clip.position = VIEW.position
 	clip.size = VIEW.size
@@ -143,12 +137,15 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
 	clip.add_child(_overlay)
+	_root.add_child(title)
+	TextBacking.attach(title)
 	_info = UiText.make_label()
 	_info.position = Vector2(0, 151)
 	_info.size = Vector2(320, 12)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_info.add_theme_color_override(&"font_color", COLOR_SELECTED)
 	_root.add_child(_info)
+	TextBacking.attach(_info)
 	_notice = UiText.make_label()
 	_notice.position = Vector2(0, 151)
 	_notice.size = Vector2(320, 12)
@@ -156,12 +153,24 @@ func _ready() -> void:
 	_notice.add_theme_color_override(&"font_color", Color(0.95, 0.5, 0.45))
 	_notice.visible = false
 	_root.add_child(_notice)
-	var help := UiText.make_label("휠 크게/작게 · 끌어서 이동 · 클릭 탑·핀 · Esc 닫기")
+	TextBacking.attach(_notice)
+	# 오른쪽 확대·축소 단추 (＋ 크게 / － 작게 / 전체 = 세상 전체 ↔ 보던 크기)
+	for i in ZOOM_BUTTONS.size():
+		var b := UiText.make_label(ZOOM_BUTTONS[i])
+		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.position = Vector2(VIEW.size.x - 31, 66 + i * 16)
+		b.size = Vector2(27, 13)
+		_root.add_child(b)
+		TextBacking.attach(b)
+		_zoom_buttons.append(b)
+	var help := UiText.make_label("휠·＋－ 확대 · F 전체 · 끌기 이동 · Esc 닫기")
 	help.position = Vector2(0, 165)
 	help.size = Vector2(320, 12)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.modulate.a = 0.7
+	help.modulate.a = 0.85
 	_root.add_child(help)
+	TextBacking.attach(help)
 	# 눌렀을 때 뜨는 작은 창
 	_popup = PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -319,14 +328,9 @@ func open() -> bool:
 	_close_popup()
 	_dragging = false
 	_use_mouse = false
-	if zoom_index < 0:
-		# 처음 열 때의 크기: data/story.tres 의 map_tile_px 에 가장 가까운 단계
-		var levels := zoom_levels()
-		zoom_index = levels.size() - 1
-		for i in levels.size():
-			if levels[i] >= float(DB.story.map_tile_px) - 0.01:
-				zoom_index = i
-				break
+	# 열면 언제나 세상 전체가 한 화면에 (사용자 요청). 휠·＋－ 단추·Q/E 로 확대·축소
+	zoom_index = 0
+	_zoom_before_whole = -1
 	_px = zoom_levels()[zoom_index]
 	_build_targets()
 	# 안개: 지난번에 본 모습(옛 안개)에서 지금 모습으로 걷힌다
@@ -339,7 +343,7 @@ func open() -> bool:
 	var old_circles := reveal_circles(seen) if not seen.is_empty() else reveal_circles(["-"])
 	_fog_old = _fog_image(old_circles) if seen.size() != Story.waystones.size() else null
 	_fog_fade = 1.0 if _fog_old != null else 0.0
-	# 지금 있는 곳을 가운데에
+	# 지금 있는 곳을 가운데에 (전체 보기에서는 세상 전체가 가운데에 맞춰진다)
 	var here: Variant = _here()
 	center_on(here if here != null else world_size() * 0.5)
 	_refresh()
@@ -380,6 +384,62 @@ func set_zoom(index: int, anchor: Vector2 = VIEW.size * 0.5) -> void:
 
 
 ## 그 지점(지도 좌표)이 창 가운데에 오게
+## 전체 보기 (F): 세상 전체가 한 화면에 다 들어오게 → 다시 누르면 보던 크기로 (지금 위치를 가운데에)
+var _zoom_before_whole: int = -1
+## 오른쪽 확대·축소 단추: ＋ / － / 전체
+const ZOOM_BUTTONS: Array[String] = ["＋", "－", "전체"]
+var _zoom_buttons: Array[Label] = []
+
+
+## 단추 하나 누르기 (0 = 크게, 1 = 작게, 2 = 전체 보기)
+func press_zoom_button(i: int) -> void:
+	match i:
+		0:
+			zoom_in()
+		1:
+			zoom_out()
+		2:
+			toggle_whole()
+
+
+func zoom_in() -> void:
+	if zoom_index == 0:
+		# 전체 보기에서 크게: 지금 있는 곳 쪽으로
+		set_zoom(1)
+		var here: Variant = _here()
+		if here != null:
+			center_on(here)
+			_refresh()
+	else:
+		set_zoom(zoom_index + 1)
+	Audio.play("ui_move")
+
+
+func zoom_out() -> void:
+	set_zoom(zoom_index - 1)
+	Audio.play("ui_move")
+
+
+func _zoom_button_at(screen_point: Vector2) -> int:
+	for i in _zoom_buttons.size():
+		if _zoom_buttons[i].get_global_rect().grow(2).has_point(screen_point):
+			return i
+	return -1
+
+
+func toggle_whole() -> void:
+	if zoom_index != 0:
+		_zoom_before_whole = zoom_index
+		set_zoom(0)
+	else:
+		set_zoom(_zoom_before_whole if _zoom_before_whole > 0 else zoom_levels().size() - 1)
+		var here: Variant = _here()
+		if here != null:
+			center_on(here)
+			_refresh()
+	Audio.play("ui_move")
+
+
 func center_on(point: Vector2) -> void:
 	camera = point - VIEW.size * 0.5
 	_clamp_camera()
@@ -774,6 +834,13 @@ func _input(event: InputEvent) -> void:
 				_close_popup()
 		get_viewport().set_input_as_handled()
 		return
+	# 오른쪽 확대·축소 단추
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and button.pressed and not _dragging:
+		var zb := _zoom_button_at(screen_point)
+		if zb >= 0:
+			press_zoom_button(zb)
+			get_viewport().set_input_as_handled()
+			return
 	if motion != null:
 		if _dragging:
 			_drag_moved += motion.relative.length()
@@ -816,9 +883,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"map") or event.is_action_pressed(&"pause"):
 		close()
 	elif event.is_action_pressed(&"skill"):
-		set_zoom(zoom_index - 1)
+		zoom_out()
 	elif event.is_action_pressed(&"interact"):
-		set_zoom(zoom_index + 1)
+		zoom_in()
+	elif event.is_action_pressed(&"skill2"):
+		toggle_whole()
 	elif event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"dodge"):
 		# 키보드: 가운데 십자 표시가 가리키는 곳을 누른다
 		_use_mouse = false

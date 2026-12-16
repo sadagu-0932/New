@@ -37,6 +37,7 @@ hint = "[명령] 탄약 차단 · 우클릭 근접 — 타격 시 탄약 회수"
 hint_hide_on = "melee"
 hint_hide_delay_ticks = 90
 drain_ammo = true
+no_auto_reload = true
 gate_rule = 1
 story_id = "tutorial_section_3"
 

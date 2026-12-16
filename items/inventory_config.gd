@@ -35,6 +35,11 @@ extends Resource
 @export var text_equipped: String = ""
 @export var text_used: String = ""
 @export var text_cannot_use: String = ""
+## 사용 확인 창 (%s = 아이템 이름 + 을/를) · 설계도 제작 확인 (%s = 만들 것 + 을/를) · 고르는 글
+@export var text_confirm_use: String = ""
+@export var text_confirm_craft: String = ""
+@export var text_confirm_yes: String = ""
+@export var text_confirm_no: String = ""
 ## 아티팩트 칸이 다 찼을 때
 @export var text_artifact_full: String = ""
 ## 설계도: 만들었을 때 (%s = 만든 것) · 재료가 모자랄 때 · 설명에 붙는 재료 줄 (%s 이름, %d 가진 수, %d 필요 수)

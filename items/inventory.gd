@@ -258,6 +258,24 @@ func use(id: String, player: Player) -> bool:
 	return true
 
 
+## 지금 쓰면 효과가 있는지 (쓰지는 않는다 — 사용 확인 창을 띄우기 전에 본다)
+func can_use(id: String, player: Player) -> bool:
+	var item := DB.item(id)
+	if item == null or player == null or not has(id) or item.category != ItemData.Category.CONSUMABLE:
+		return false
+	for effect in item.use_effects:
+		if effect == null:
+			continue
+		match effect.kind:
+			"heal":
+				if player.health.current < player.health.maximum:
+					return true
+			"ammo":
+				if player.ammo.current < player.ammo.maximum:
+					return true
+	return false
+
+
 ## 효과 하나 적용. 아무 변화가 없으면(이미 가득) false
 static func apply_effect(effect: ItemEffect, player: Player) -> bool:
 	match effect.kind:

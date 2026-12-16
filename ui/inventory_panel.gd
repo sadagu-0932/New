@@ -68,6 +68,13 @@ var _item_icons: SpriteFrames
 var _skill_icons: SpriteFrames
 ## 아래 보유 스킬을 넣을 칸 (먼저 Q·F 칸을 눌러 고른다, 열 때는 Q)
 var skill_target: int = Inventory.SLOT_Q
+## 사용 확인 창이 떠 있는지 · 확인을 기다리는 아이템 id · 고른 답 (0 = 예, 1 = 아니오)
+var confirming: bool = false
+var confirm_choice: int = 0
+var _confirm_id: String = ""
+var _confirm_root: PanelContainer
+var _confirm_title: Label
+var _confirm_opts: Array[Label] = []
 var _font: Font
 
 
@@ -150,10 +157,115 @@ func _ready() -> void:
 	doc_help.modulate.a = 0.7
 	_doc_root.add_child(doc_help)
 	_doc_root.visible = false
+	_build_confirm()
 	_root.visible = false
 	Events.inventory_changed.connect(func() -> void:
 		if is_open:
 			_refresh())
+
+
+## 아이템 사용 확인 창 ("○○을 사용할까요?  예 / 아니오")
+func _build_confirm() -> void:
+	_confirm_root = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.05, 0.1, 0.99)
+	style.border_color = COLOR_SELECTED
+	style.set_border_width_all(1)
+	style.set_content_margin_all(5)
+	_confirm_root.add_theme_stylebox_override(&"panel", style)
+	_confirm_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm_root.add_child(box)
+	_confirm_title = UiText.make_label()
+	_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_confirm_title)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	for text in [DB.inventory.text_confirm_yes, DB.inventory.text_confirm_no]:
+		var label := UiText.make_label(text)
+		row.add_child(label)
+		_confirm_opts.append(label)
+	_confirm_root.visible = false
+	_root.add_child(_confirm_root)
+
+
+## 확인 창을 띄운다 (아이템은 아직 쓰지 않는다)
+func _ask_confirm(item: ItemData) -> void:
+	confirming = true
+	confirm_choice = 0
+	_confirm_id = item.id
+	if item.category == ItemData.Category.BLUEPRINT:
+		var made := DB.item(item.craft_output)
+		var made_name := made.display_name if made != null else item.craft_output
+		_confirm_title.text = DB.inventory.text_confirm_craft % (made_name + UiText.josa(made_name, "을", "를"))
+	else:
+		_confirm_title.text = DB.inventory.text_confirm_use % (item.display_name + UiText.josa(item.display_name, "을", "를"))
+	_confirm_root.visible = true
+	_confirm_root.reset_size()
+	var size := _confirm_root.get_combined_minimum_size()
+	_confirm_root.position = (Vector2(320, 180) - size) * 0.5
+	_confirm_root.position = _confirm_root.position.round()
+	_tip.visible = false
+	_refresh_confirm()
+	Audio.play("ui_move")
+
+
+func _refresh_confirm() -> void:
+	for i in _confirm_opts.size():
+		var on := i == confirm_choice
+		var word: String = [DB.inventory.text_confirm_yes, DB.inventory.text_confirm_no][i]
+		_confirm_opts[i].text = ("[%s]" if on else " %s ") % word
+		_confirm_opts[i].add_theme_color_override(&"font_color", COLOR_SELECTED if on else Color(1, 1, 1, 0.6))
+
+
+## 확인 창의 답. yes 면 그때 쓴다(만든다), 아니면 아무것도 쓰지 않고 닫는다
+func answer_confirm(yes: bool) -> void:
+	if not confirming:
+		return
+	confirming = false
+	_confirm_root.visible = false
+	var item := DB.item(_confirm_id)
+	_confirm_id = ""
+	if not yes or item == null:
+		Audio.play("ui_move")
+		_update_view()
+		return
+	if item.category == ItemData.Category.BLUEPRINT:
+		_craft(item)
+	else:
+		_use(item)
+	_update_view()
+
+
+func _use(item: ItemData) -> void:
+	if Story.inventory.use(item.id, _player()):
+		Audio.play("ui_confirm")
+		_show_notice(DB.inventory.text_used, true)
+	else:
+		_show_notice(DB.inventory.text_cannot_use)
+
+
+func _craft(item: ItemData) -> void:
+	# 재료를 써서 만든다 (설계도는 남는다)
+	if Story.inventory.craft(item.id):
+		Audio.play("chest_open")
+		var made := DB.item(item.craft_output)
+		_show_notice(DB.inventory.text_crafted % (made.display_name if made != null else item.craft_output), true)
+		Events.item_gained.emit(item.craft_output, 1)
+	else:
+		_show_notice(DB.inventory.text_cannot_craft)
+
+
+func _confirm_opt_at(pos: Vector2) -> int:
+	for i in _confirm_opts.size():
+		if _confirm_opts[i].get_global_rect().grow(2).has_point(pos):
+			return i
+	return -1
 
 
 func _add_caption(text: String, pos: Vector2, color: Color = Color(1, 1, 1, 0.6)) -> void:
@@ -195,6 +307,9 @@ func close() -> void:
 	is_open = false
 	reading = false
 	_direct_read = false
+	confirming = false
+	_confirm_id = ""
+	_confirm_root.visible = false
 	_root.visible = false
 	get_tree().paused = _was_paused
 
@@ -486,7 +601,7 @@ func _tag_of(slot: Dictionary) -> String:
 
 ## 고른 칸에 확정 동작. to_f 가 참이면 스킬을 스킬2(F) 칸에 지정
 func activate(to_f: bool = false) -> void:
-	if not is_open or reading:
+	if not is_open or reading or confirming:
 		return
 	var inv := Story.inventory
 	var slot := slots[selected]
@@ -531,9 +646,9 @@ func activate(to_f: bool = false) -> void:
 					elif inv.equip(item.id):
 						Audio.play("ui_confirm")
 				ItemData.Category.CONSUMABLE:
-					if inv.use(item.id, _player()):
-						Audio.play("ui_confirm")
-						_show_notice(DB.inventory.text_used, true)
+					# 쓸 수 있으면 먼저 "사용할까요?" 를 묻는다 (아니오면 그대로 남는다)
+					if inv.can_use(item.id, _player()):
+						_ask_confirm(item)
 					else:
 						_show_notice(DB.inventory.text_cannot_use)
 				ItemData.Category.DOCUMENT:
@@ -546,12 +661,9 @@ func activate(to_f: bool = false) -> void:
 					else:
 						_show_notice(DB.inventory.text_artifact_full)
 				ItemData.Category.BLUEPRINT:
-					# 재료를 써서 만든다 (설계도는 남는다)
-					if inv.craft(item.id):
-						Audio.play("chest_open")
-						var made := DB.item(item.craft_output)
-						_show_notice(DB.inventory.text_crafted % (made.display_name if made != null else item.craft_output), true)
-						Events.item_gained.emit(item.craft_output, 1)
+					# 재료가 있으면 먼저 "만들까요?" 를 묻는다 (재료를 쓰므로)
+					if inv.can_craft(item.id):
+						_ask_confirm(item)
 					else:
 						_show_notice(DB.inventory.text_cannot_craft)
 				ItemData.Category.PASSIVE:
@@ -625,6 +737,22 @@ func _input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventMouseMotion
 	var button := event as InputEventMouseButton
+	if confirming:
+		# 확인 창: 올리면 고르고, 누르면 그 답 (창 밖을 누르면 아니오)
+		var at := _root.get_local_mouse_position()
+		if motion != null:
+			var i := _confirm_opt_at(at)
+			if i >= 0 and i != confirm_choice:
+				confirm_choice = i
+				_refresh_confirm()
+		elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+			var i := _confirm_opt_at(at)
+			answer_confirm(i == 0)
+			get_viewport().set_input_as_handled()
+		elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
+			answer_confirm(false)
+			get_viewport().set_input_as_handled()
+		return
 	if motion != null:
 		var i := _slot_at(_canvas.get_local_mouse_position())
 		if i >= 0 and i != selected:
@@ -651,6 +779,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if reading:
 		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"skill_menu"):
 			_close_document()
+	elif confirming:
+		# 확인 창: ←→(↑↓) 고르기, Enter·E 확정, Esc·Tab 취소
+		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"skill_menu"):
+			answer_confirm(false)
+		elif event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"interact"):
+			answer_confirm(confirm_choice == 0)
+		elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left") \
+				or event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+			confirm_choice = 0
+			_refresh_confirm()
+			Audio.play("ui_move")
+		elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right") \
+				or event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+			confirm_choice = 1
+			_refresh_confirm()
+			Audio.play("ui_move")
 	elif event.is_action_pressed(&"skill_menu") or event.is_action_pressed(&"pause"):
 		close()
 	elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
