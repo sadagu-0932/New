@@ -56,9 +56,13 @@ func _physics_process(_delta: float) -> void:
 	var near := player != null and not player.is_dead() and not player.cutscene_lock \
 		and player.global_position.distance_to(global_position) <= DB.story.talk_radius
 	if near != _prompt.visible:
-		_prompt.text = "%s 대화" % (DB.touch.text_map.get("E", "[사용]") if TouchControls.is_enabled() else Settings.key_name(&"interact"))
+		var key: String = str(DB.touch.text_map.get("E", "[사용]")) if TouchControls.is_enabled() else "[%s]" % Settings.key_name(&"interact")
+		_prompt.text = "%s %s" % [key, "상점" if data != null and data.shop else "대화"]
 		_prompt.visible = near
 	if near:
 		_sprite.flip_h = player.global_position.x < global_position.x
 		if _cooldown <= 0 and PlayerInput.current.is_pressed(InputFrame.INTERACT) and not player.is_stealthed():
-			Events.dialogue_requested.emit(data.display_name, current_lines())
+			if data.shop:
+				Events.shop_requested.emit(data)
+			else:
+				Events.dialogue_requested.emit(data.display_name, current_lines())

@@ -16,6 +16,7 @@ func run_all() -> void:
 	test_texts()
 	await test_title()
 	test_updater()
+	test_dev_reset()
 	await test_name_entry()
 	await test_story_triggers_and_log()
 	await test_pass_conditions()
@@ -136,6 +137,28 @@ func test_updater() -> void:
 	var best := UpdateChecker.pick_latest(releases)
 	check(best.get("version", "") == "0.10.0" and best.get("page", "") == "c", "스토리판 태그 중 exe 가 붙은 가장 새 릴리스 (스피드런판 latest·초안 제외): %s" % [best])
 	check(InputMap.has_action(&"update_game"), "업데이트 키 동작이 있음")
+
+
+## 개발자 초기화: 비밀번호가 틀리면 아무것도 지우지 않고, 맞으면(여기서는 reset_all 을 바로) 저장·이름·설정을 모두 지운다
+func test_dev_reset() -> void:
+	var backup := FileAccess.get_file_as_string(Settings.PATH) if FileAccess.file_exists(Settings.PATH) else ""
+	var name_before := Settings.player_name
+	check(DB.story.dev_reset_hash.length() == 64 and not DB.story.dev_reset_hash.contains("0472"), "비밀번호는 글이 아니라 해시로만 저장")
+	var panel := DevResetPanel.new()
+	add_child(panel)
+	panel.open()
+	StorySave.write_manual({})
+	check(not panel.submit("1234") and panel.is_open and StorySave.has_any() and Settings.player_name == name_before, "틀린 비밀번호 → 아무것도 안 지움")
+	DevResetPanel.reset_all()
+	check(not StorySave.has_any() and Settings.player_name.is_empty() and not FileAccess.file_exists(Settings.PATH), "초기화 → 저장·이름·설정 모두 지움")
+	panel.queue_free()
+	# 테스트 전 설정으로 되돌린다
+	if not backup.is_empty():
+		var f := FileAccess.open(Settings.PATH, FileAccess.WRITE)
+		f.store_string(backup)
+		f.close()
+	Settings.load_settings()
+	Settings.player_name = name_before
 
 
 func test_name_entry() -> void:

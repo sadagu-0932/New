@@ -133,6 +133,9 @@ NPCS = {
              alt_flag="golem_destroyed", alt=["숲이 조용해졌더군.", "…네가 한 거냐. 고맙다는 말은 해 두지."]),
         dict(id="homeless", name="집 잃은 주민", sprite="npc_homeless",
              lines=["지붕째 뜯겨 나갔어.", "돌덩이 같은 게 걸어가더라고. 북쪽 숲으로.", "나무를 죄다 쓰러뜨리면서 갔어. 길이 났을 거야."]),
+        # 떠돌이 상인 (웨이스톤 옆): 말을 걸면 상점 — 재료를 팔고 물약·탄창을 산다 (data/shop.tres)
+        dict(id="merchant", name="떠돌이 상인", sprite="npc_merchant", shop=True,
+             lines=["연구소 손님인가? 돈만 있으면 상관없지."]),
         dict(id="child", name="아이", sprite="npc_child",
              lines=["우와, 총이다! 진짜야?", "철길 따라왔어? 저쪽 큰 건물에서?", "거기 뭐가 있어? 어른들은 아무도 안 알려 줘."],
              alt_flag="golem_destroyed", alt=["큰 돌덩이 이제 안 와? 진짜?", "…고마워. 근데 조금 무서워."]),
@@ -812,7 +815,8 @@ def main() -> None:
             subs += (f'[sub_resource type="Resource" id="npc_{i}"]\nscript = ExtResource("npc")\nid = "{cfg["id"]}"\n'
                      f'display_name = "{cfg["name"]}"\nsprite = &"{cfg["sprite"]}"\n'
                      f'lines = Array[String]([{arr(cfg["lines"])}])\nalt_flag = "{cfg.get("alt_flag", "")}"\n'
-                     f'alt_lines = Array[String]([{arr(cfg.get("alt", []))}])\n\n')
+                     f'alt_lines = Array[String]([{arr(cfg.get("alt", []))}])\n'
+                     f'shop = {"true" if cfg.get("shop") else "false"}\n\n')
             refs["N"].append(f'SubResource("npc_{i}")')
     for zi, z in enumerate(zones):
         extra = dict(REGION_EXTRA.get(z["group"], {}))

@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="StoryData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="StoryData" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://story/story_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/prologue.tres" id="prologue"]
 [ext_resource type="Script" path="res://story/objective_data.gd" id="objective"]
+[ext_resource type="Resource" path="res://data/shop.tres" id="shop_data"]
 
 [sub_resource type="Resource" id="obj_climb"]
 script = ExtResource("objective")
@@ -82,6 +83,14 @@ text_name_confirm = "「%s」(으)로 정할까요?\n정하면 바꿀 수 없어
 text_name_yes = "정하기"
 text_name_no = "다시 쓰기"
 title_name_text = "%s"
+shop = ExtResource("shop_data")
+dev_reset_hash = "1fa0f8be11ccdcd7f1af7a257773644963f01efd641e9609595d3db9d4e46170"
+text_dev_button = "개발자"
+text_dev_title = "개발자 초기화"
+text_dev_hint = "모든 저장·이름·설정을 지운다. 비밀번호:"
+text_dev_wrong = "비밀번호가 틀렸다"
+text_dev_help = "Enter 확인 · Esc 닫기"
+text_dev_done = "초기화했다 — 처음부터"
 update_repo = "sadagu-0932/New"
 update_tag_prefix = "story-v"
 update_asset = "demo-story.exe"
@@ -171,8 +180,8 @@ text_checkpoint = "구역 입구에서 다시"
 objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_leave_lab"), SubResource("obj_village"), SubResource("obj_trail"), SubResource("obj_golem"), SubResource("obj_record"), SubResource("obj_read")])
 objective_prefix = "▶ "
 objective_reach_px = 40.0
-objective_edge_margin = 14.0
-objective_marker_height = 28.0
-objective_marker_bob = 2.0
+objective_edge_margin = 20.0
+objective_marker_height = 36.0
+objective_marker_bob = 3.0
 objective_marker_period = 0.8
-objective_arrow_scale = 2
+objective_arrow_scale = 3

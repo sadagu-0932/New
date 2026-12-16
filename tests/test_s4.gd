@@ -22,6 +22,7 @@ func run_all() -> void:
 	await test_waystone()
 	await test_walk_to_village()
 	await test_npc_dialogue()
+	await test_shop()
 	await test_house_interior()
 	await test_floating_sticks()
 	await test_map_and_teleport()
@@ -118,7 +119,7 @@ func test_world_data() -> void:
 		sprites[String(n.sprite)] = true
 	check(sprites.size() == world.npcs.size() and sprites.has("npc_miner") and sprites.has("npc_child"), "주민마다 특징에 맞는 그림 %s" % [sprites.keys()])
 	for name: String in sprites:
-		check(DB.theme.load_sheet("story_props").has_animation(StringName(name)), "주민 그림 %s 있음" % name)
+		check(DB.theme.load_sheet("story_props").has_animation(StringName(name)) or DB.theme.load_sheet("villagers").has_animation(StringName(name)), "주민 그림 %s 있음" % name)
 	# 길: 철길만 뚫려 있고, 쓰러진 나무 길은 나무를 베어야 한다
 	var walk := _flood(m, false, false)
 	check(walk.has(world.landmark("village_gate")), "연구소에서 철길을 따라 광산촌까지 걸어서 닿음")
@@ -499,9 +500,62 @@ func test_walk_to_village() -> void:
 	check(p.health.current == 3 and Story.area == "world", "체력 그대로, 같은 세상")
 
 
+## 상점: 마을 웨이스톤 옆 떠돌이 상인 → 재료를 팔고 소모품을 산다 (은화)
+func test_shop() -> void:
+	var panel: ShopPanel = main.shop_panel
+	var merchant: Npc = null
+	for n in _props(Npc):
+		if (n as Npc).data.shop:
+			merchant = n
+	check(merchant != null and merchant.data.sprite == &"npc_merchant" and DB.theme.load_sheet("villagers").has_animation(&"npc_merchant"), "마을에 떠돌이 상인 (상인 그림)")
+	_p().teleport(merchant.global_position + Vector2(0, 14))
+	# 바로 앞 대화가 끝난 뒤의 잠깐 쉬는 틈이 지나야 말을 걸 수 있다
+	await step(DB.story.talk_cooldown_ticks + 3)
+	check(merchant._prompt.visible and merchant._prompt.text.contains("상점"), "가까이 가면 '상점' 안내 (%s)" % merchant._prompt.text)
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await step(3)
+	check(panel.is_open and get_tree().paused and not main.dialogue_box.is_open, "E → 상점이 열리고 게임이 멈춤")
+	var inv := Story.inventory
+	inv.items.erase("coin")
+	inv.add("wood", 3)
+	inv.add("charger_horn", 1)
+	var sells := ShopPanel.sell_list()
+	check(sells.has("wood") and sells.has("charger_horn") and not sells.has("coin") and not sells.has("lab_gun") and not sells.has("golem_record"),
+		"팔기: 재료·수집품만 (돈·무기·자료 제외) %s" % [sells])
+	check(ShopPanel.buy_list() == (["heal_vial", "ammo_cell"] as Array[String]), "사기: 물약·탄창")
+	var vials := inv.count("heal_vial")
+	check(not panel.buy("heal_vial") and inv.count("heal_vial") == vials and panel.current_notice() == DB.story.shop.text_no_money, "은화가 모자라면 못 삼")
+	var horn := DB.item("charger_horn").sell_price
+	check(panel.sell("charger_horn") and not inv.has("charger_horn") and ShopPanel.money() == horn, "팔면 은화를 받음 (+%d)" % horn)
+	# 키보드: → 팔기 칸, Enter 한 개
+	panel.column = 0
+	panel.index[1] = ShopPanel.sell_list().find("wood")
+	_shop_key(&"move_right")
+	check(panel.column == 1 and panel.selected_id() == "wood", "→ 팔기 칸")
+	_shop_key(&"menu_confirm")
+	check(inv.count("wood") == 2 and ShopPanel.money() == horn + DB.item("wood").sell_price, "Enter → 나무토막 하나 팖")
+	inv.add("coin", 30)
+	var before := ShopPanel.money()
+	_shop_key(&"move_left")
+	panel.index[0] = 0
+	_shop_key(&"menu_confirm")
+	check(inv.count("heal_vial") == vials + 1 and ShopPanel.money() == before - DB.item("heal_vial").buy_price, "Enter → 회복 약병을 은화로 삼")
+	_shop_key(&"pause")
+	check(not panel.is_open and not get_tree().paused, "Esc → 닫고 다시 진행")
+	inv.items.erase("coin")
+	await step(DB.story.talk_cooldown_ticks + 2)
+
+
+func _shop_key(action: StringName) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	main.shop_panel._unhandled_input(ev)
+
+
 func test_npc_dialogue() -> void:
-	var npcs := _props(Npc)
-	check(npcs.size() == 4, "광산촌 주민 4명")
+	var npcs := _props(Npc).filter(func(n: Npc) -> bool: return not n.data.shop)
+	check(npcs.size() == 4, "광산촌 주민 4명 (+ 상인)")
 	var npc: Npc = npcs[0]
 	var p := _p()
 	var box: DialogueBox = main.dialogue_box

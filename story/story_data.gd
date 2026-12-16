@@ -36,6 +36,16 @@ extends Resource
 @export var text_name_no: String = ""
 ## 타이틀 아래에 보이는 이름 (%s = 이름)
 @export var title_name_text: String = ""
+## 개발자 초기화 (DevResetPanel): 비밀번호의 SHA-256 값 (비밀번호 글 자체는 두지 않는다) · 글
+@export var dev_reset_hash: String = ""
+@export var text_dev_button: String = ""
+@export var text_dev_title: String = ""
+@export var text_dev_hint: String = ""
+@export var text_dev_wrong: String = ""
+@export var text_dev_help: String = ""
+@export var text_dev_done: String = ""
+## 상점 (떠돌이 상인, NpcData.shop)
+@export var shop: ShopData
 ## Windows exe 업데이트 (UpdateChecker): GitHub 저장소 "주인/이름" · 스토리판 릴리스 태그 앞부분 · 받을 파일 이름 · 받은 파일이 이보다 작으면 실패로 본다
 @export var update_repo: String = ""
 @export var update_tag_prefix: String = ""

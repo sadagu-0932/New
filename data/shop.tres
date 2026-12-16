@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ShopData" format=3]
+
+[ext_resource type="Script" path="res://story/shop_data.gd" id="shop"]
+
+[resource]
+script = ExtResource("shop")
+currency = "coin"
+stock = Array[String](["heal_vial", "ammo_cell"])
+rows = 6
+text_title = "떠돌이 상인"
+text_buy = "사기"
+text_sell = "팔기"
+text_money = "은화 %d"
+text_bought = "샀다: %s"
+text_sold = "팔았다: %s"
+text_no_money = "은화가 모자란다"
+text_nothing_to_sell = "팔 만한 것이 없다"
+text_help = "↑↓ 고르기 · ←→ 사기/팔기 · Enter 거래 · Esc"

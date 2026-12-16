@@ -86,6 +86,21 @@ func set_touch_mode(mode: String) -> void:
 	changed.emit()
 
 
+## 개발자 초기화: 설정 파일을 지우고 모든 값을 처음으로 (주인공 이름도 지워져 다음에 다시 정한다)
+func factory_reset() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+	keys = {}
+	touch_positions = {}
+	volume = -1.0
+	category_volumes = {}
+	player_name = ""
+	touch_mode = "auto"
+	_apply_keys()
+	volume_changed.emit(volume)
+	changed.emit()
+
+
 func load_settings() -> void:
 	if not FileAccess.file_exists(PATH):
 		return

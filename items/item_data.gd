@@ -30,6 +30,9 @@ enum Category { WEAPON, ARMOR, CONSUMABLE, MATERIAL, DOCUMENT, PASSIVE, ARTIFACT
 @export var craft_cost: Dictionary = {}
 ## 스킬: 익히게 되는 스킬 id (data/skills 의 id)
 @export var skill_id: String = ""
+## 상점: 팔 때 받는 은화 (0 = 팔 수 없다) · 살 때 내는 은화 (상점 목록 data/shop.tres 에 있는 것만 판다)
+@export var sell_price: int = 0
+@export var buy_price: int = 0
 
 
 func is_equipment() -> bool:

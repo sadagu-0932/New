@@ -25,6 +25,9 @@ var _labels: Array[Label] = []
 var _name: Label
 ## 새 버전 확인 (Windows exe 만) · 그 한 줄 · 지금 버전
 var updater: UpdateChecker
+## 개발자 전용 초기화 (왼쪽 아래 작은 단추 → 비밀번호)
+var dev_panel: DevResetPanel
+var _dev_button: Label
 var _update_label: Label
 var _version: Label
 
@@ -86,6 +89,21 @@ func _ready() -> void:
 	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_version.modulate.a = 0.5
 	_root.add_child(_version)
+	_dev_button = UiText.make_label(DB.story.text_dev_button)
+	_dev_button.position = Vector2(4, 166)
+	_dev_button.size = Vector2(40, 12)
+	_dev_button.modulate.a = 0.3
+	_dev_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dev_button.gui_input.connect(func(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and not settings_panel.is_open:
+			dev_panel.open())
+	_root.add_child(_dev_button)
+	dev_panel = DevResetPanel.new()
+	dev_panel.reset_done.connect(func() -> void:
+		Events.toast.emit(DB.story.text_dev_done)
+		Events.return_to_title.emit())
+	add_child(dev_panel)
 	updater = UpdateChecker.new()
 	updater.changed.connect(_refresh_update)
 	add_child(updater)
@@ -103,6 +121,7 @@ func set_visible_screen(value: bool) -> void:
 		_refresh()
 	else:
 		settings_panel.close()
+		dev_panel.close()
 
 
 func _refresh_update() -> void:
@@ -132,7 +151,7 @@ func _is_enabled(i: int) -> bool:
 
 
 func _select(i: int) -> void:
-	if not _root.visible or settings_panel.is_open or not _is_enabled(i) or i == selected:
+	if not _root.visible or settings_panel.is_open or dev_panel.is_open or not _is_enabled(i) or i == selected:
 		return
 	selected = i
 	Audio.play("ui_move")
@@ -176,7 +195,7 @@ func activate(i: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _root.visible or settings_panel.is_open or event.is_echo():
+	if not _root.visible or settings_panel.is_open or dev_panel.is_open or event.is_echo():
 		return
 	var handled := true
 	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):

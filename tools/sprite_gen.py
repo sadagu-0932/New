@@ -3157,6 +3157,36 @@ VILLAGER_CHILD_WAVE = [
 VILLAGER_CHILD_MAP = {".": None, "o": "outline", "h": "orange", "H": "crimson", "r": "red", "R": "crimson", "f": "skin", "F": "tan",
              "e": "outline", "w": "white", "c": "yellow", "C": "orange", "p": "blue", "P": "navy", "b": "brown_dark"}
 VILLAGER_CHILD_MAP["r"] = "red"
+# 떠돌이 상인: 초록 두건(뒤로 묶은 매듭), 콧수염, 베이지 앞치마, 허리에 동전 주머니
+VILLAGER_MERCHANT = [
+    "................",
+    "................",
+    ".....oooooo.....",
+    "....oGGGGGGo....",
+    "...oGgGGGGGGo...",
+    "...oGGGGGGGGoo..",
+    "...offffffffoGo.",
+    "...ofeffffefo.o.",
+    "...offFffFffo...",
+    "...ofCCCCCCfo...",
+    "....offffffo....",
+    "....oowwwwoo....",
+    "...occAAAAcco...",
+    "..occoAAAAocco..",
+    "..ofcoAAaAoofo..",
+    "..offoAAAAoffo..",
+    "...ooyYAAAAoo...",
+    "....oyyAAAAo....",
+    "....oAAAAAAo....",
+    "....oppppppo....",
+    "....opPo.oPpo...",
+    "....opPo.oPpo...",
+    "...oBBBo.oBBBo..",
+    "...ooooo.ooooo..",
+]
+VILLAGER_MERCHANT_MAP = {".": None, "o": "outline", "G": "green", "g": "green_light", "f": "skin", "F": "tan",
+             "e": "outline", "C": "brown_dark", "w": "white", "c": "brown", "A": "sand", "a": "tan",
+             "y": "yellow", "Y": "orange", "p": "navy", "P": "blue", "B": "brown_dark"}
 # 겁먹은 주민: 움츠린 어깨, 놀라 벌어진 입, 가슴 앞에 모은 손, 이마의 땀방울
 VILLAGER_AFRAID = [
     "................",
@@ -3453,11 +3483,13 @@ def build_story_props() -> None:
     v_homeless = villager24(VILLAGER_HOMELESS, VILLAGER_HOMELESS_MAP)
     v_child = villager24(VILLAGER_CHILD, VILLAGER_CHILD_MAP, "wave", VILLAGER_CHILD_WAVE)
     v_afraid = villager24(VILLAGER_AFRAID, VILLAGER_AFRAID_MAP, "shake")
+    v_merchant = villager24(VILLAGER_MERCHANT, VILLAGER_MERCHANT_MAP)
     save_sheet("villagers", 16, 24, [
         ("npc_miner", v_miner, 1.5, True),
         ("npc_homeless", v_homeless, 1.5, True),
         ("npc_child", v_child, 2.5, True),
         ("npc_afraid", v_afraid, 8.0, True),
+        ("npc_merchant", v_merchant, 1.5, True),
     ])
 
     save_sheet("story_props", 16, 16, [
@@ -3603,6 +3635,22 @@ def build_item_icons() -> None:
         wood.set(11, y0 + 1, c("skin"))
         wood.set(5, y0 + 2, c("brown_dark"))
 
+    # 은화: 동전 두 닢 (뒤 동전 + 앞 동전, 가운데 마석 무늬)
+    coin = icon_frame()
+    for cx, cy, face, rim in ((9, 6, "stone_light", "stone"), (6, 9, "pale", "stone_light")):
+        for y in range(-3, 4):
+            w = {3: 1, 2: 2}.get(abs(y), 3)
+            coin.line(cx - w, cy + y, cx + w, cy + y, c(face))
+        for y in range(-3, 4):
+            w = {3: 1, 2: 2}.get(abs(y), 3)
+            coin.set(cx - w - 1, cy + y, c("outline"))
+            coin.set(cx + w + 1, cy + y, c("outline"))
+        coin.line(cx - 1, cy - 4, cx + 1, cy - 4, c("outline"))
+        coin.line(cx - 1, cy + 4, cx + 1, cy + 4, c("outline"))
+        coin.line(cx - 1, cy + 3, cx + 1, cy + 3, c(rim))
+        coin.set(cx, cy, c("cyan"))
+        coin.set(cx - 1, cy - 2, c("white"))
+
     def slot_shadow(src: Canvas) -> Canvas:
         """빈 장착 칸에 놓을 흐린 윤곽: 그림의 칠한 곳을 한 가지 어두운 색으로."""
         cv = Canvas(16, 16)
@@ -3632,6 +3680,7 @@ def build_item_icons() -> None:
         ("shard", shard),
         ("scrap", scrap),
         ("paper", paper),
+        ("coin", coin),
     ]
     # 패시브·아티팩트·설계도·몬스터 수집품 (tools/item_art.py)
     icons += __import__("item_art").extra_icons()

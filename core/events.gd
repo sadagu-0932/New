@@ -97,6 +97,8 @@ signal item_picked(item_id: String)
 signal item_gained(item_id: String, count: int)
 ## 대사창 요청 (말하는 이, 대사 목록) / 대사가 끝남
 signal dialogue_requested(speaker: String, lines: Array)
+## 상인에게 말을 걸었다 → 상점 화면 (data = NpcData)
+signal shop_requested(data: Resource)
 signal dialogue_finished()
 ## 자료(문서)를 읽음
 signal document_read(item_id: String)

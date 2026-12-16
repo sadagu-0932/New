@@ -20,3 +20,5 @@ order = 2
 stat_mods = Array[ExtResource("mod")]([])
 use_effects = Array[ExtResource("fx")]([SubResource("fx_1")])
 document_text = ""
+sell_price = 4
+buy_price = 10

@@ -25,6 +25,12 @@
       "frames": 4,
       "fps": 8.0,
       "loop": true
+    },
+    "npc_merchant": {
+      "row": 4,
+      "frames": 2,
+      "fps": 1.5,
+      "loop": true
     }
   }
 }

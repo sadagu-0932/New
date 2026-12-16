@@ -13,6 +13,8 @@ var title: StoryTitleScreen
 var name_panel: NameEntryPanel
 var inventory_panel: InventoryPanel
 var map_panel: MapPanel
+## 상점 (상인에게 말을 걸면)
+var shop_panel: ShopPanel
 var saves: StorySaveManager
 var pause_menu: StoryPauseMenu
 var save_list: SaveListPanel
@@ -74,6 +76,8 @@ func _ready() -> void:
 	# 스킬 지정·장착·아이템은 인벤토리 화면에서 (스피드런판의 Tab 스킬 창 자리)
 	inventory_panel = InventoryPanel.new()
 	add_child(inventory_panel)
+	shop_panel = ShopPanel.new()
+	add_child(shop_panel)
 	map_panel = MapPanel.new()
 	map_panel.teleport_requested.connect(teleport)
 	add_child(map_panel)
@@ -221,6 +225,8 @@ func _free_run() -> void:
 		run = null
 	inventory_panel.close()
 	inventory_panel.run = null
+	shop_panel.close()
+	shop_panel.run = null
 	map_panel.close()
 	map_panel.run = null
 	saves.run = null
@@ -253,6 +259,7 @@ func _start_run(state: Dictionary = {}) -> void:
 	# 입력 처리 순서: UI(인벤토리·지도·메뉴)가 런보다 먼저 받도록 맨 앞에 둔다
 	move_child(run, 0)
 	inventory_panel.run = run
+	shop_panel.run = run
 	map_panel.run = run
 	saves.run = run
 	_apply_loadout()

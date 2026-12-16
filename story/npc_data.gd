@@ -11,3 +11,5 @@ extends Resource
 ## 이 스토리 진행도가 생긴 뒤에는 alt_lines 를 말한다 ("" = 없음)
 @export var alt_flag: String = ""
 @export var alt_lines: Array[String] = []
+## 상인이면 말을 걸 때 상점이 열린다 (lines 의 첫 줄이 상점 인사말)
+@export var shop: bool = false
