@@ -18,6 +18,7 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           files="demo-windows.zip demo-linux.tar.gz"
           if [ -f demo.apk ]; then files="$files demo.apk"; fi
+          if [ -f demo-story-windows.zip ]; then files="$files demo-story-windows.zip"; fi
           gh release create latest $files \
             --target "$GITHUB_SHA" \
             --title "demo 최신 버전 ($(cat VERSION))" \
