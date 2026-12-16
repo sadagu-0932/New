@@ -233,7 +233,7 @@ tools/             sprite_gen.py 등 빌드 도구
 
 ## 배포 구조
 
-- 스피드런판: `main` 브랜치 그대로, 별도 exe. **이 브랜치에서 main·download 를 건드리지 않는다** (`tools/publish.sh` 실행 금지). gh-pages 는 `story/` 폴더만 (스토리판 웹)
+- 스피드런판: `main` 브랜치 그대로, 별도 exe. **이 브랜치에서 main·download 를 건드리지 않는다** (예외: `tools/deploy_story_exe.sh` 가 download 에 스토리판 zip 만 더함) (`tools/publish.sh` 실행 금지). gh-pages 는 `story/` 폴더만 (스토리판 웹)
 - 스토리판: `story-mode` 브랜치, 별도 exe. 게임 이름·창 제목·저장 폴더(`user://`)를 스피드런판과 구분
 - 스토리판에는 스피드런 기능(타이머·스플릿·리더보드·기록 화면·어트랙트 모드)을 넣지 않는다
 - 타이틀: 새 게임 / 이어하기 / 설정 / 종료
@@ -243,7 +243,7 @@ tools/             sprite_gen.py 등 빌드 도구
 - 즉시 재시작(R 홀드)은 없다
 - 플랫폼: **지금은 Windows 판만** 만든다 (키보드+마우스 기준). 안드로이드용은 나중에 추가 → 새 화면(인벤토리·지도·저장 목록)의 터치 조작도 그때. 리눅스 배포는 계획 없음
 - **웹 버전** (사용자 요청): https://sadagu-0932.github.io/New/story/ — `tools/deploy_story_web.sh` (story-mode 에서만 실행, gh-pages 의 `story/` 폴더만 바꾼다. 스피드런판 웹은 그대로이고, main 의 deploy_web.sh 도 `story/` 를 지우지 않는다). 키보드+마우스 기준 (폰 브라우저 터치는 안드로이드 작업 때)
-- **Windows exe 다운로드** (사용자 요청): https://sadagu-0932.github.io/New/story/download/demo-story-windows.zip — `tools/build_story.sh` 로 만든 뒤 `tools/deploy_story_exe.sh` (gh-pages 의 `story/download/` 만 바꿈, 웹 배포는 이 폴더를 지우지 않는다. GitHub 릴리스는 이 환경에서 만들 수 없음)
+- **Windows exe 다운로드** (사용자 요청): `tools/build_story.sh` 로 만든 뒤 `tools/deploy_story_exe.sh` → ① download 브랜치에 `demo-story-windows.zip` 추가(스피드런판 파일은 그대로, README 줄 추가, 푸시되면 Release "latest" 에도 붙음) ② gh-pages `story/download/` (https://sadagu-0932.github.io/New/story/download/demo-story-windows.zip, 웹 배포는 이 폴더를 지우지 않음). 이 스크립트만 download 브랜치를 건드린다. main 의 deploy_downloads.sh 가 download 를 새로 만들면 스토리판 zip 이 빠지므로 다시 실행
 - **웹은 항상 바로 반영** (사용자 요청): 스토리판을 바꿀 때마다 `tools/deploy_story_web.sh` 로 웹에 올린다. 시안도 올려서 웹에서 직접 해 볼 수 있게 한다 (커밋도 바로 한다)
 - 자동 테스트: 기존 M1~M10 묶음은 `story_mode` 를 끄고(공통 코드 확인), S 묶음은 켜고 돈다
 
