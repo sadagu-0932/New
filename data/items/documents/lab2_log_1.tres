@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "lab2_log_1"
+display_name = "근무 일지 1"
+description = "제2연구소 연구원의 일지. 첫 장."
+category = 4
+icon = &"paper"
+order = 3
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = "제2연구소 근무 일지 — 1\n\n광산촌에서 들여온 마석, 등급 높음.\n이식 대상 12명 입소. 모두 어린아이.\n\n제1연구소의 방식을 그대로 따른다.\n이번에는 실패하지 않는다."

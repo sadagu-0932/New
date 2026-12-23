@@ -148,6 +148,16 @@ extends Resource
 ## 바깥 세상에서 전투 중이 아니면 이 시간(초)마다 탄창을 가득 채운다 (0 = 끔)
 @export var auto_reload_seconds: float = 0.0
 @export var text_reloaded: String = ""
+## 챕터 (사용자 요청: 지금까지가 프롤로그): 이 자료를 읽으면 그 글이 다 흘러간 뒤(chapter_start_delay_seconds)
+## 챕터 제목 카드가 뜨고 진행도 chapter_flag 가 생긴다 → 챕터 목표·대사가 열린다. 게임은 그대로 이어진다
+@export var chapter_start_document: String = ""
+@export var chapter_start_delay_seconds: float = 0.0
+@export var chapter_flag: String = ""
+@export var chapter_card_top: String = ""
+@export var chapter_card_title: String = ""
+@export var chapter_card_seconds: float = 0.0
+## 카드가 뜬 뒤 흘러가는 글 (lines 의 id)
+@export var chapter_start_story: String = ""
 ## 이 자료를 읽으면 그 글이 다 흘러간 뒤(ending_delay_seconds) 끝 글을 보여주고 타이틀로
 @export var ending_document: String = ""
 @export var ending_delay_seconds: float = 0.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "lab2_log_2"
+display_name = "근무 일지 2"
+description = "제2연구소 연구원의 일지. 글씨가 흔들린다."
+category = 4
+icon = &"paper"
+order = 4
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = "제2연구소 근무 일지 — 2\n\n거부 반응 9명. 붉은 결정이 피부를 뚫고 자란다.\n\n제1연구소에서 성공 1건 보고 — 대상 '0번'.\n같은 마석, 같은 방식. 우리는 왜 안 되는가."

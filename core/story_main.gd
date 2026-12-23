@@ -27,6 +27,10 @@ var _notice_left: float = 0.0
 var _pending_document: String = ""
 ## 끝 글(TO BE CONTINUED)까지 남은 시간 (초, 0 = 기다리는 중 아님)
 var _ending_left: float = 0.0
+## 챕터 제목 카드까지 남은 시간 (초, 0 = 기다리는 중 아님)
+var _chapter_left: float = 0.0
+## 챕터 제목 카드
+var chapter_card: ChapterCard
 ## 화면 전체를 어둡게 덮는 막 (사다리를 오를 때 어두워졌다가 밝아진다, 글자 없음)
 var _fade_layer: CanvasLayer
 var _fade: ColorRect
@@ -82,6 +86,8 @@ func _ready() -> void:
 	map_panel.teleport_requested.connect(teleport)
 	add_child(map_panel)
 	_build_notice()
+	chapter_card = ChapterCard.new()
+	add_child(chapter_card)
 	_build_fade()
 	title = StoryTitleScreen.new()
 	title.new_game_requested.connect(start_new_game)
@@ -107,6 +113,7 @@ func _ready() -> void:
 	Events.item_picked.connect(_on_item_picked)
 	Events.item_gained.connect(_on_item_gained)
 	Events.document_read.connect(_on_document_read)
+	Events.npc_talked.connect(_on_npc_talked)
 	Events.section_entered.connect(_on_section_entered)
 	if DB.game_config.start_fullscreen:
 		set_fullscreen(true)
@@ -263,6 +270,10 @@ func _start_run(state: Dictionary = {}) -> void:
 	map_panel.run = run
 	saves.run = run
 	_apply_loadout()
+	# 챕터가 생기기 전의 저장: 골렘의 자료를 이미 읽었으면 챕터 1 이 열린 것으로 (카드 없이)
+	if not DB.story.chapter_flag.is_empty() and Story.has_flag("read:%s" % DB.story.chapter_start_document) \
+			and not Story.has_flag(DB.story.chapter_flag):
+		Story.set_flag(DB.story.chapter_flag)
 
 
 ## 인벤토리의 장착·스킬 지정을 지금 플레이어에게 반영한다 (런 시작 때와 바뀔 때마다)
@@ -517,9 +528,39 @@ func _on_document_read(item_id: String) -> void:
 	if DB.story.lines.has(key) and not Story.has_flag(seen):
 		Story.set_flag(seen)
 		Events.story_triggered.emit(key)
-	# 골렘의 자료를 읽으면: 글이 흘러간 뒤 TO BE CONTINUED → 타이틀 (이번 작업 범위의 끝)
+	# 골렘의 자료(프롤로그 끝)를 읽으면: 글이 흘러간 뒤 챕터 제목 카드 → 챕터 1 이 이어진다
+	if item_id == DB.story.chapter_start_document and not Story.has_flag(DB.story.chapter_flag) and _chapter_left <= 0.0:
+		_chapter_left = DB.story.chapter_start_delay_seconds
+	# 챕터 마지막 기록을 읽으면: 글이 흘러간 뒤 TO BE CONTINUED → 타이틀 (이번 작업 범위의 끝)
 	if item_id == DB.story.ending_document and _ending_left <= 0.0:
 		_ending_left = DB.story.ending_delay_seconds
+
+
+## 챕터 시작: 제목 카드 + 진행도 + 흘러가는 글 (게임은 멈추지 않는다)
+func start_chapter() -> void:
+	_chapter_left = 0.0
+	if Story.has_flag(DB.story.chapter_flag):
+		return
+	Story.set_flag(DB.story.chapter_flag)
+	chapter_card.show_card(DB.story.chapter_card_top, DB.story.chapter_card_title, DB.story.chapter_card_seconds)
+	Audio.play("ui_confirm")
+	if not DB.story.chapter_start_story.is_empty():
+		Events.story_triggered.emit(DB.story.chapter_start_story)
+
+
+## 주민에게 말을 걸었을 때: 말을 건 기록(목표가 본다) + 건네주는 물건
+func _on_npc_talked(data: Resource, stage: String) -> void:
+	var npc := data as NpcData
+	if npc == null:
+		return
+	Story.set_flag("talked:%s" % npc.id)
+	if not stage.is_empty():
+		Story.set_flag("talked:%s:%s" % [npc.id, stage])
+	if not npc.give_item.is_empty() and (npc.give_flag.is_empty() or Story.has_flag(npc.give_flag)) \
+			and not Story.has_flag("got:%s" % npc.give_item) and DB.item(npc.give_item) != null:
+		Story.inventory.add(npc.give_item, 1)
+		Story.set_flag("got:%s" % npc.give_item)
+		Events.item_gained.emit(npc.give_item, 1)
 
 
 ## 골렘에게 쓰러졌다가 같은 자리에서 깨어남 (골렘 컷씬이 알린다) → 골렘 방의 사다리를 오를 수 있다
@@ -605,6 +646,10 @@ func _show_ending(text: String) -> void:
 
 func _process(delta: float) -> void:
 	_tick_fade(delta)
+	if _chapter_left > 0.0 and run != null and not get_tree().paused:
+		_chapter_left -= delta
+		if _chapter_left <= 0.0:
+			start_chapter()
 	if _ending_left > 0.0 and run != null and not get_tree().paused:
 		_ending_left -= delta
 		if _ending_left <= 0.0:
@@ -630,6 +675,7 @@ func go_title() -> void:
 	_notice_layer.visible = false
 	_notice_left = 0.0
 	_ending_left = 0.0
+	_chapter_left = 0.0
 	_fade_speed = 0.0
 	_on_faded = Callable()
 	_fade.color.a = 0.0

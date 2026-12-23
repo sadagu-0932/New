@@ -24,9 +24,9 @@ static func in_combat(tree: SceneTree) -> bool:
 		var e := node as Enemy
 		if e == null or e.dead:
 			continue
-		var golem := e as Golem
-		if golem != null:
-			if golem.is_fighting():
+		# 보스(골렘·변이체): 깨어나 싸우는 동안만
+		if e.has_method("is_fighting"):
+			if e.call("is_fighting"):
 				return true
 			continue
 		if e.has_target and e.global_position.distance_to(player.global_position) <= radius:

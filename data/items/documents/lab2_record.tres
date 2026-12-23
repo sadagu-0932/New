@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "lab2_record"
+display_name = "대상 7의 이식 기록"
+description = "무너진 변이체의 몸에서 떨어진 금속 판."
+category = 4
+icon = &"paper"
+order = 6
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = "이식 기록 — 대상 7\n\n이식 6차. 결정 증식 멈추지 않음. 의식 소실.\n\n비교 자료: 제1연구소 성공 사례 '0번'.\n0번의 마석은 제4연구소에서 만들어 보냈다.\n0번의 기억은 이식 전에 지웠다 — 거부 반응을 막기 위해.\n\n제4연구소에 다음 마석을 요청한다."

@@ -17,6 +17,8 @@ const SPAWNS := {
 	"x": [preload("res://levels/hazards/spike_trap.gd"), ""],
 	"O": [preload("res://levels/hazards/boulder_spawner.gd"), ""],
 	"Z": [preload("res://bosses/golem/golem.gd"), "golem"],
+	# 챕터 1 보스: 변이체 (제2연구소 맨 안쪽)
+	"M": [preload("res://bosses/mutant/mutant.gd"), "mutant"],
 	"I": [preload("res://levels/props/signpost.gd"), ""],
 	"L": [preload("res://levels/props/start_line.gd"), ""],
 	"C": [preload("res://enemies/charger.gd"), "charger"],

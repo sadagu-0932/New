@@ -3484,12 +3484,14 @@ def build_story_props() -> None:
     v_child = villager24(VILLAGER_CHILD, VILLAGER_CHILD_MAP, "wave", VILLAGER_CHILD_WAVE)
     v_afraid = villager24(VILLAGER_AFRAID, VILLAGER_AFRAID_MAP, "shake")
     v_merchant = villager24(VILLAGER_MERCHANT, VILLAGER_MERCHANT_MAP)
+    survivor = build_chapter1_sprites()
     save_sheet("villagers", 16, 24, [
         ("npc_miner", v_miner, 1.5, True),
         ("npc_homeless", v_homeless, 1.5, True),
         ("npc_child", v_child, 2.5, True),
         ("npc_afraid", v_afraid, 8.0, True),
         ("npc_merchant", v_merchant, 1.5, True),
+        ("npc_survivor", list(survivor), 3.0, True),
     ])
 
     save_sheet("story_props", 16, 16, [
@@ -3506,6 +3508,108 @@ def build_story_props() -> None:
         ("rubble_b", [rub_b], 1.0, False),
     ] + __import__("item_art").chest_frames())
 
+
+
+# ---------------------------------------------------------------------------
+# 챕터 1: 변이체 (보스, 32×32) · 도망친 실험체 (주민 16×24)
+
+MUTANT = [
+    "................................",
+    "................................",
+    "..................p.............",
+    ".................oro...p........",
+    "................orrRo.oro.......",
+    "...........oooo.orRRoorRo.......",
+    ".........oossssoorRRRorRo.......",
+    "........osssssssoRRRRRRo........",
+    "........osseSsssooRRRRo.........",
+    "........osEeSssssooRRo..........",
+    "........ossSsssssssoo...........",
+    ".........osSSsssssso............",
+    "..........ossRsRsso.............",
+    "...........ooggggoo.............",
+    ".........oogggGgggggoo..........",
+    "........ogggGGgggggggro.........",
+    ".......osgggGgggggggRro.........",
+    "......ossogggGgggggoRro.........",
+    ".....osso.ogggGggggoorRo........",
+    ".....oso..ogggGgggggoRRo........",
+    "....osso..oggGGggggg.oso........",
+    "....oso...oggGgggggg.osso.......",
+    "...occo...ogggggggggo.oso.......",
+    "...oco....ogGgggGgggo..occo.....",
+    "....o.....oggggGggggo...oco.....",
+    "..........ogGgo.oggGo....o......",
+    "..........osso...osso...........",
+    "..........osso...osso...........",
+    ".........obbbo...obbbo..........",
+    ".........ooooo...ooooo..........",
+    "................................",
+    "................................",
+]
+MUTANT_MAP = {".": None, "o": "outline", "s": "pale", "S": "stone_light", "g": "stone_dark", "G": "shadow",
+              "r": "red", "R": "crimson", "p": "pink", "e": "orange", "E": "yellow", "c": "white", "b": "shadow"}
+
+SURVIVOR = [
+    "................",
+    "................",
+    "................",
+    ".....oooooo.....",
+    "....owwWWWWo....",
+    "...oWwWWWWWWo...",
+    "...oWffffffWo...",
+    "...oWfeffefWo...",
+    "...oWffffffWo...",
+    "....offFFffo....",
+    ".....offffo.....",
+    ".....oooooo.....",
+    "....oPPPPPPo....",
+    "...oPPPcPPPPo...",
+    "...ofPPPPPPBo...",
+    "...ofpPPPPPBo...",
+    "....oPPPPPPo....",
+    "....oPPpPPPo....",
+    "....oPPPpPPo....",
+    ".....oPPPPo.....",
+    ".....ofo.ofo....",
+    ".....ofo.ofo....",
+    "....offo.offo...",
+    "....oooo.oooo...",
+]
+SURVIVOR_MAP = {".": None, "o": "outline", "W": "pale", "w": "white", "f": "skin", "F": "tan", "e": "outline",
+                "P": "white", "p": "stone_light", "c": "cyan", "B": "pale"}
+
+
+def build_chapter1_sprites() -> None:
+    def swap(cv: Canvas, table: dict[str, str]) -> Canvas:
+        out = cv.copy()
+        m = {c(a): c(b) for a, b in table.items()}
+        for y in range(out.h):
+            for x in range(out.w):
+                v = out.px[y][x]
+                if v in m:
+                    out.px[y][x] = m[v]
+        return out
+
+    assert len(MUTANT) == 32 and all(len(r) == 32 for r in MUTANT), "변이체 그림 크기"
+    base = Canvas.from_rows(MUTANT, MUTANT_MAP)
+    glow = {"crimson": "red", "red": "orange", "pink": "yellow"}
+    dim = {"red": "stone", "crimson": "stone_dark", "pink": "stone_light", "orange": "stone", "yellow": "stone_light"}
+    save_sheet("boss_mutant", 32, 32, [
+        ("idle", [base, base.shift_rows(2, 25, 1)], 2.0, True),
+        ("move", [base.moved(-1, 0), base.shift_rows(2, 25, 1).moved(1, 0)], 5.0, True),
+        ("windup", [swap(base, glow).moved(0, 2), swap(base, {"crimson": "orange", "red": "yellow", "pink": "white"}).moved(0, 2)], 10.0, True),
+        ("dash", [swap(base, glow).moved(-1, 1), swap(base, glow).moved(1, 1)], 12.0, True),
+        ("attack", [swap(base, glow), swap(base, {"crimson": "orange", "red": "yellow", "pink": "white"})], 8.0, True),
+        ("hurt", [base.recolor({c("outline")}, c("white")), base], 12.0, False),
+        ("stagger", [swap(base, dim).moved(0, 2), swap(base, dim).moved(1, 2)], 4.0, True),
+        ("dead", [swap(base, dim).moved(0, 3)], 1.0, False),
+    ])
+    assert len(SURVIVOR) == 24 and all(len(r) == 16 for r in SURVIVOR), "도망친 실험체 그림 크기"
+    sv = Canvas.from_rows(SURVIVOR, SURVIVOR_MAP)
+    # 몸을 움츠리고 떤다 + 가슴의 마석이 깜빡인다
+    sv2 = swap(sv.moved(1, 0), {"cyan": "sky"})
+    return sv, sv2
 
 def build_item_icons() -> None:
     """아이템 아이콘 16×16 (스토리판 인벤토리). 애니메이션 이름 = ItemData.icon"""
@@ -3635,6 +3739,18 @@ def build_item_icons() -> None:
         wood.set(11, y0 + 1, c("skin"))
         wood.set(5, y0 + 2, c("brown_dark"))
 
+    # 연구원 출입 카드: 흰 카드 + 붉은 띠 + 마석 칩
+    keycard = icon_frame()
+    rect(keycard, 3, 4, 12, 11, "pale")
+    keycard.line(3, 3, 12, 3, c("outline"))
+    keycard.line(3, 12, 12, 12, c("outline"))
+    keycard.line(2, 4, 2, 11, c("outline"))
+    keycard.line(13, 4, 13, 11, c("outline"))
+    rect(keycard, 3, 5, 12, 6, "crimson")
+    rect(keycard, 5, 8, 6, 9, "cyan")
+    keycard.line(8, 8, 11, 8, c("stone"))
+    keycard.line(8, 10, 10, 10, c("stone"))
+
     # 은화: 동전 두 닢 (뒤 동전 + 앞 동전, 가운데 마석 무늬)
     coin = icon_frame()
     for cx, cy, face, rim in ((9, 6, "stone_light", "stone"), (6, 9, "pale", "stone_light")):
@@ -3681,6 +3797,7 @@ def build_item_icons() -> None:
         ("scrap", scrap),
         ("paper", paper),
         ("coin", coin),
+        ("keycard", keycard),
     ]
     # 패시브·아티팩트·설계도·몬스터 수집품 (tools/item_art.py)
     icons += __import__("item_art").extra_icons()

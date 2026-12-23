@@ -178,7 +178,7 @@ func _set_kind_of(idx: int) -> int:
 			k |= K_TALL
 		if String(meta.get("decor", "")) == "rock":
 			k |= K_ROCK
-		if String(meta.get("art", "")) in ["house", "lab_building"]:
+		if String(meta.get("art", "")) in ["house", "lab_building", "lab2_building"]:
 			k |= K_BLDG
 		_set_kind.append(k)
 		_set_decor.append(String(meta.get("decor", "")))
@@ -267,8 +267,8 @@ func _bldg_rect(cell: Vector2i) -> Rect2i:
 ## 건물 한 채의 그림 이름 ("" = 온전한 건물이 아님 → 부서진 조각)
 func _bldg_sprite(cell: Vector2i, rect: Rect2i) -> String:
 	var art := _art_at(cell)
-	if art == "lab_building":
-		return "lab_building"
+	if art == "lab_building" or art == "lab2_building":
+		return art
 	if art == "house" and rect.size == _house_cells:
 		return "house_%d" % (LevelBuilder.cell_hash(rect.position, 61) % maxi(_house_variants, 1))
 	return ""
@@ -478,7 +478,7 @@ func _draw_ground_cell(ci: CanvasItem, d: ChunkData, cell: Vector2i, k: int) -> 
 			var r := _bldg_rect(cell)
 			var name := _bldg_sprite(cell, r)
 			if not name.is_empty():
-				_put(ci, "lab_shadow" if name == "lab_building" else "house_shadow", Vector2(r.position * t), shadow)
+				_put(ci, "lab_shadow" if name.begins_with("lab") else "house_shadow", Vector2(r.position * t), shadow)
 	elif k & K_TREE:
 		var parts := tree_parts(cell, 0)
 		_put(ci, "shadow_tree", (parts[0] as Vector2) + art.tree_shadow_offset, shadow)

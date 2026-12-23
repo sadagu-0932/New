@@ -30,6 +30,7 @@ func run_all() -> void:
 	await test_boss_room_rules()
 	await test_golem_phase2()
 	await test_document_and_ending()
+	await test_chapter1()
 	main.queue_free()
 	PlayerInput.source = ScriptedInputSource.new()
 	await step(2)
@@ -554,7 +555,7 @@ func _shop_key(action: StringName) -> void:
 
 
 func test_npc_dialogue() -> void:
-	var npcs := _props(Npc).filter(func(n: Npc) -> bool: return not n.data.shop)
+	var npcs := _props(Npc).filter(func(n: Npc) -> bool: return ["miner", "homeless", "child", "afraid"].has(n.data.id))
 	check(npcs.size() == 4, "광산촌 주민 4명 (+ 상인)")
 	var npc: Npc = npcs[0]
 	var p := _p()
@@ -1118,17 +1119,157 @@ func test_document_and_ending() -> void:
 		if (n as ItemPickup).item_id == "golem_record":
 			again = true
 	check(not again, "이미 주운 자료는 다시 떨어져 있지 않음")
-	# 자료를 읽고 나면 글이 흘러간 뒤 TO BE CONTINUED → 타이틀
-	main._ending_left = 0.0
+	# 자료(프롤로그 끝)를 읽고 나면 글이 흘러간 뒤 챕터 제목 카드 → 챕터 1 이 이어진다 (타이틀로 가지 않음)
+	main._chapter_left = 0.0
+	Story.flags.erase(DB.story.chapter_flag)
+	_stories.clear()
 	main._on_document_read("golem_record")
-	check(main._ending_left > 0.0 and main.run != null, "자료를 읽으면 잠시 뒤 끝이 남 (그동안 게임은 계속)")
+	check(main._chapter_left > 0.0 and main.run != null and main._ending_left <= 0.0, "골렘 자료를 읽으면 잠시 뒤 챕터 1 (끝나지 않음)")
+	await wait_until(func() -> bool: return main.chapter_card.is_showing(), int(DB.story.chapter_start_delay_seconds * 60.0) + 30)
+	check(main.chapter_card.current_title() == DB.story.chapter_card_title and Story.has_flag(DB.story.chapter_flag)
+		and main.run != null and not main._notice_layer.visible, "챕터 제목 카드 '%s' — 게임은 그대로" % main.chapter_card.current_title())
+	await step(5)
+	var tr := _tracker()
+	await get_tree().process_frame
+	check(_stories.has(DB.story.chapter_start_story) and tr.current() != null and tr.current().id == "ch1_ask",
+		"챕터 1 첫 목표: %s" % tr.current_text())
+
+
+## 챕터 1: 광부에게 묻기 → 동쪽 벼랑 제2연구소 → 도망친 실험체(출입 카드) → 잠긴 문 → 안(정예·근무 일지) → 변이체 → 기록 → TO BE CONTINUED
+func test_chapter1() -> void:
+	var tracker := _tracker()
+	main.travel("world", 0)
+	_scripted()
+	await step(3)
+	# 늙은 광부: 챕터 1 대사 + 말을 건 기록
+	var miner: Npc = null
+	for n in _props(Npc):
+		if (n as Npc).data.id == "miner":
+			miner = n
+	check(miner != null and miner.current_stage() == DB.story.chapter_flag and miner.current_lines()[0].contains("연구소"), "광부의 챕터 1 대사")
+	check(tracker.current().id == "ch1_ask" and ObjectiveTracker.target_position(_lv(), tracker.current().target) != null, "목표가 광부를 가리킴")
+	_p().teleport(miner.global_position + Vector2(0, 14))
+	await step(DB.story.talk_cooldown_ticks + 3)
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await step(3)
+	check(Story.has_flag("talked:miner:chapter1") and main.dialogue_box.is_open, "말을 걸면 대화 + 기록")
+	main.dialogue_box.close()
+	Events.dialogue_finished.emit()
+	await step(2)
+	check(tracker.current().id == "ch1_east", "다음 목표: 동쪽 벼랑 (%s)" % tracker.current_text())
+	# 제2연구소: 동쪽 벼랑 탑에서 흙길로 걸어서 닿는다, 문은 잠겨 있다
+	var world := DB.area("world")
+	var gate := world.landmark("lab2_gate")
+	check(gate.x > world.level_map().width * 0.75, "제2연구소는 동쪽 벼랑에 (%s)" % gate)
+	check(world.zone_at(gate) != null and world.zone_at(gate).id == "lab2", "입구는 '제2연구소' 지역")
+	_p().teleport(LevelMap.cell_center(world.landmark("lab2_door")))
+	await step(3)
+	var door: Door = null
+	for n in _props(Door):
+		if (n as Door).data.target_area == "lab2":
+			door = n
+	check(door != null and door.is_locked() and door._prompt.text.contains("출입 카드"), "정문은 잠겨 있음: %s" % (door._prompt.text if door else ""))
+	var lv := _lv()
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await step(5)
+	check(_lv() == lv, "카드가 없으면 E 를 눌러도 안 들어감")
+	# 마당의 정예 적: 붉은 기 + 머리 위 마석
+	var elites := _props(Enemy).filter(func(e: Enemy) -> bool: return e.data.elite)
+	check(elites.size() >= 3 and elites[0].get_children().any(func(c: Node) -> bool: return c is EliteMark), "제2연구소 마당엔 정예 적 %d (머리 위 마석 표시)" % elites.size())
+	for e in _props(Enemy):
+		(e as Enemy).dead = true
+		(e as Enemy).queue_free()
+	# 도망친 실험체: 말을 걸면 출입 카드
+	var survivor: Npc = null
+	for n in _props(Npc):
+		if (n as Npc).data.id == "survivor":
+			survivor = n
+	check(survivor != null and DB.theme.load_sheet("villagers").has_animation(&"npc_survivor"), "마당 구석의 도망친 실험체 (그림 있음)")
+	_p().teleport(survivor.global_position + Vector2(0, -14))
+	await step(DB.story.talk_cooldown_ticks + 3)
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await step(3)
+	check(Story.inventory.has("lab2_keycard") and Story.has_flag("got:lab2_keycard"), "도망친 실험체가 출입 카드를 건넴")
+	main.dialogue_box.close()
+	await step(2)
+	check(survivor.current_stage() == "got:lab2_keycard", "카드를 받은 뒤엔 다른 대사")
+	check(tracker.current().id == "ch1_enter", "다음 목표: 제2연구소에 들어가기 (%s)" % tracker.current_text())
+	# 카드로 정문이 열린다
+	_p().teleport(LevelMap.cell_center(world.landmark("lab2_door")))
+	await step(3)
+	check(not door.is_locked() and door._prompt.text.contains("들어가기"), "카드가 있으면 '들어가기'")
+	input.push(Vector2.ZERO, 1, 0, InputFrame.INTERACT)
+	await wait_until(func() -> bool: return _lv() != lv and _lv() != null and _lv().area != null and _lv().area.id == "lab2", 120)
+	_scripted()
+	await step(roundi(DB.story.door_fade_in_seconds * 60.0) + 4)
+	var inside := DB.area("lab2")
+	check(Story.area == "lab2" and _stories.has("lab2_inside"), "제2연구소 안 (들어오는 글)")
+	check(_props(Chest).size() == 4 and _props(Enemy).filter(func(e: Enemy) -> bool: return e.data.elite).size() >= 4, "안에는 상자 4개(근무 일지)·정예 적")
+	var logs := inside.pickups.filter(func(t: String) -> bool: return t.contains("lab2_log"))
+	check(logs.size() == 3, "근무 일지 세 장이 상자에")
+	# 변이체: 보스방 안에서는 저장 불가, 가까이 가면 깨어난다
+	var m: Mutant = null
+	for n in _props(Enemy):
+		if n is Mutant:
+			m = n
+	check(m != null and m.mode == Mutant.Mode.DORMANT and tracker.current().id == "ch1_boss", "가장 안쪽에 변이체 (목표: %s)" % tracker.current_text())
+	for e in _props(Enemy):
+		if not (e is Mutant):
+			(e as Enemy).dead = true
+			(e as Enemy).queue_free()
+	Debug.god_mode = true
+	_p().teleport(m.global_position + Vector2(0, 60))
+	await step(3)
+	check(inside.in_boss_room(_p().global_position) and not main.saves.save_manual(), "격리실(보스방)에서는 저장 불가")
+	await wait_until(func() -> bool: return m.mode == Mutant.Mode.FIGHT, DB.enemies["mutant"].intro_ticks + 40)
+	check(m.mode == Mutant.Mode.FIGHT and _boss_bar()._name.text == "변이체" and CombatState.in_combat(get_tree()), "깨어나 싸움 (보스 이름 '변이체')")
+	await step(400)
+	check(m.history.size() >= 2 and m.history[0] == Mutant.Pattern.DASH, "패턴은 정해진 순서 (돌진부터) %s" % [m.history])
+	# 2페이즈: 결정 장막 — 일반 탄은 막히고 튕겨낸 탄만 깎는다
+	var md := m.md()
+	m.hp = ceili(md.max_hp * md.phase2_hp_ratio) + 1
+	m._on_hurt(HitInfo.make(2, HitInfo.Kind.BULLET, Team.PLAYER, Vector2.UP, null))
+	check(m.phase == 2 and m.shielded, "체력이 반 아래면 2페이즈 — 결정 장막")
+	var hp_before := m.hp
+	m._on_hurt(HitInfo.make(5, HitInfo.Kind.BULLET, Team.PLAYER, Vector2.UP, null))
+	m._on_hurt(HitInfo.make(5, HitInfo.Kind.MELEE, Team.PLAYER, Vector2.UP, null))
+	check(m.hp == hp_before and m.shielded, "장막이 있으면 일반 탄·근접은 막힘")
+	for i in md.shield_hits:
+		m._on_hurt(HitInfo.make(1, HitInfo.Kind.REFLECT, Team.PLAYER, Vector2.UP, null))
+	check(not m.shielded and m.mode == Mutant.Mode.STAGGER, "튕겨낸 탄 %d번 → 장막이 깨져 비틀거림" % md.shield_hits)
+	m._on_hurt(HitInfo.make(2, HitInfo.Kind.BULLET, Team.PLAYER, Vector2.UP, null))
+	check(m.hp == hp_before - ceili(2 * md.stagger_damage_mult), "비틀거리는 동안 큰 피해")
+	m.hp = 1
+	m._on_hurt(HitInfo.make(2, HitInfo.Kind.BULLET, Team.PLAYER, Vector2.UP, null))
+	await wait_until(func() -> bool: return m.mode == Mutant.Mode.WRECK, md.collapse_ticks + 30)
+	Debug.god_mode = false
+	check(Story.has_flag("mutant_destroyed") and m.dead and not CombatState.in_combat(get_tree()), "변이체 붕괴 → 잔해")
+	var record: ItemPickup = null
+	for n in _props(ItemPickup):
+		if (n as ItemPickup).item_id == "lab2_record":
+			record = n
+	check(record != null and tracker.current().id == "ch1_record", "기록이 떨어짐 (목표: %s)" % tracker.current_text())
+	check(main.saves.save_manual(), "쓰러뜨린 뒤에는 저장 가능")
+	# 기록을 읽으면 글이 흘러간 뒤 TO BE CONTINUED → 이름이 지워지고 이름 입력부터
+	Story.inventory.add("lab2_record")
+	Story.set_flag("got:lab2_record")
+	record.queue_free()
+	main._ending_left = 0.0
+	main._on_document_read("lab2_record")
+	check(main._ending_left > 0.0 and main.run != null, "기록을 읽으면 잠시 뒤 끝 (그동안 게임은 계속)")
 	await wait_until(func() -> bool: return main._notice_layer.visible, int(DB.story.ending_delay_seconds * 60.0) + 30)
-	check(main.run == null and main._notice_layer.visible and main._notice.text == "TO BE CONTINUED", "골렘까지 잡고 자료를 읽으면 TO BE CONTINUED")
-	var name_keep := "테스터"
+	check(main.run == null and main._notice.text == "TO BE CONTINUED" and _stories.has("read:lab2_record"), "챕터 1 끝 — TO BE CONTINUED")
 	check(Settings.player_name.is_empty(), "클리어하면 주인공 이름이 지워짐")
 	await wait_until(func() -> bool: return main.name_panel.is_showing(), int(DB.story.end_seconds * 60.0) + 30)
-	check(main.name_panel.is_showing() and not main.title.is_showing() and main.title.can_continue, "끝 글 뒤 이름 입력부터 (저장은 남아 이어하기 가능)")
-	Settings.player_name = name_keep
+	check(main.name_panel.is_showing() and main.title.can_continue, "끝 글 뒤 이름 입력부터 (저장은 남아 이어하기 가능)")
+	Settings.player_name = "테스터"
 	main.name_panel.close()
 	main.go_title()
 	check(main.title.is_showing(), "이름을 정하면 타이틀로")
+
+
+func _boss_bar() -> BossBar:
+	for n in main.get_children():
+		if n is BossBar:
+			return n
+	return null

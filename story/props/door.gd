@@ -19,6 +19,11 @@ func _ready() -> void:
 	TextBacking.attach(_prompt)
 
 
+## 잠겨 있는지 (문 데이터의 required_flag 진행도가 아직 없으면 잠김 — 예: 제2연구소는 출입 카드)
+func is_locked() -> bool:
+	return data != null and not data.required_flag.is_empty() and not Story.has_flag(data.required_flag)
+
+
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(Player.GROUP) as Player
 	if data == null or player == null or player.is_dead() or player.cutscene_lock:
@@ -26,11 +31,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	var d := player.global_position - global_position
 	var near := absf(d.x) <= DB.story.door_reach_px and d.y >= -DB.story.door_reach_px and d.y <= DB.story.door_reach_px
-	if near != _prompt.visible:
+	if near:
 		var key: String = str(DB.touch.text_map.get("E", "[사용]")) if TouchControls.is_enabled() else "[%s]" % Settings.key_name(&"interact")
-		_prompt.text = DB.story.text_enter_door % key
-		_prompt.visible = near
-	if not near:
+		# 잠긴 문 (required_flag 가 아직 없음): 들어가기 대신 잠긴 까닭
+		_prompt.text = data.locked_text if is_locked() else DB.story.text_enter_door % key
+	_prompt.visible = near
+	if not near or is_locked():
 		return
 	var input := PlayerInput.current
 	# 상호작용 키를 눌러야만 들어간다 (걸어 들어가기만으로는 넘어가지 않는다)

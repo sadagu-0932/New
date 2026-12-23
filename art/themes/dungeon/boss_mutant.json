@@ -1,0 +1,54 @@
+{
+  "frame_width": 32,
+  "frame_height": 32,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 2,
+      "fps": 2.0,
+      "loop": true
+    },
+    "move": {
+      "row": 1,
+      "frames": 2,
+      "fps": 5.0,
+      "loop": true
+    },
+    "windup": {
+      "row": 2,
+      "frames": 2,
+      "fps": 10.0,
+      "loop": true
+    },
+    "dash": {
+      "row": 3,
+      "frames": 2,
+      "fps": 12.0,
+      "loop": true
+    },
+    "attack": {
+      "row": 4,
+      "frames": 2,
+      "fps": 8.0,
+      "loop": true
+    },
+    "hurt": {
+      "row": 5,
+      "frames": 2,
+      "fps": 12.0,
+      "loop": false
+    },
+    "stagger": {
+      "row": 6,
+      "frames": 2,
+      "fps": 4.0,
+      "loop": true
+    },
+    "dead": {
+      "row": 7,
+      "frames": 1,
+      "fps": 1.0,
+      "loop": false
+    }
+  }
+}

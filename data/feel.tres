@@ -47,3 +47,7 @@ float_text_seconds = 1.6
 float_text_rise = 10.0
 float_text_height = 26.0
 float_text_stack = 11.0
+elite_tint = Color(1, 0.78, 0.78, 1)
+elite_mark_color = Color(1, 0.35, 0.4, 1)
+elite_mark_height = 9.0
+elite_mark_period = 1.4

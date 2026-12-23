@@ -74,6 +74,10 @@ func _ready() -> void:
 	_mark_sprite.visible = false
 	add_child(_mark_sprite)
 
+	# 정예: 붉은 기 + 머리 위 마석 (약간의 변화로 강해진 것을 보여준다)
+	if data.elite:
+		sprite.self_modulate = DB.feel.elite_tint
+		add_child(EliteMark.new(data.body_radius + DB.feel.elite_mark_height))
 	add_child(DebugShapes.new())
 	_on_ready()
 

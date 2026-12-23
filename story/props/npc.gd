@@ -40,10 +40,27 @@ func _ready() -> void:
 	Events.dialogue_finished.connect(func() -> void: _cooldown = DB.story.talk_cooldown_ticks)
 
 
+## 지금 대사를 고른 진행도 깃발 ("" = 기본·alt 대사)
+func current_stage() -> String:
+	if data == null:
+		return ""
+	var stage := ""
+	for flag: Variant in data.flag_lines:
+		if Story.has_flag(str(flag)):
+			stage = str(flag)
+	return stage
+
+
 ## 지금 할 말
 func current_lines() -> Array[String]:
 	if data == null:
 		return []
+	var stage := current_stage()
+	if not stage.is_empty():
+		var out: Array[String] = []
+		for line: Variant in data.flag_lines[stage]:
+			out.append(str(line))
+		return out
 	if not data.alt_flag.is_empty() and Story.has_flag(data.alt_flag) and not data.alt_lines.is_empty():
 		return data.alt_lines
 	return data.lines
@@ -66,3 +83,4 @@ func _physics_process(_delta: float) -> void:
 				Events.shop_requested.emit(data)
 			else:
 				Events.dialogue_requested.emit(data.display_name, current_lines())
+				Events.npc_talked.emit(data, current_stage())

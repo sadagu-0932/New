@@ -31,6 +31,12 @@
       "frames": 2,
       "fps": 1.5,
       "loop": true
+    },
+    "npc_survivor": {
+      "row": 5,
+      "frames": 2,
+      "fps": 3.0,
+      "loop": true
     }
   }
 }

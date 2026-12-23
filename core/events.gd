@@ -97,6 +97,8 @@ signal item_picked(item_id: String)
 signal item_gained(item_id: String, count: int)
 ## 대사창 요청 (말하는 이, 대사 목록) / 대사가 끝남
 signal dialogue_requested(speaker: String, lines: Array)
+## 주민에게 말을 걸었다 (data = NpcData, stage = 대사를 고른 진행도 깃발, 없으면 "")
+signal npc_talked(data: Resource, stage: String)
 ## 상인에게 말을 걸었다 → 상점 화면 (data = NpcData)
 signal shop_requested(data: Resource)
 signal dialogue_finished()

@@ -951,6 +951,9 @@ def build_interiors() -> None:
     # 건물 자리도 마당 콘크리트로 친다 (건물 밑 기초 — 건물 앞에 턱이 생기지 않게)
     sg._save_tileset("tiles_labbldg", base, {"floor_slices": [2, GRASS_TEX // T], "hidden_walls": True,
                                              "wall_over_floor": True, "art": "lab_building", "dual": "terrain_yard"})
+    # 제2연구소 건물 (챕터 1): 같은 칸 구조, 그림만 녹슬고 이끼 낀 것
+    sg._save_tileset("tiles_labbldg2", base, {"floor_slices": [2, GRASS_TEX // T], "hidden_walls": True,
+                                              "wall_over_floor": True, "art": "lab2_building", "dual": "terrain_yard"})
     # 연구소 마당: 칸 바닥은 풀밭, 그 위를 콘크리트 판(이중 격자)이 덮는다
     sg._save_tileset("tiles_yard", base, {"floor_slices": [2, GRASS_TEX // T], "hidden_walls": True,
                                           "wall_over_floor": True, "dual": "terrain_yard"})

@@ -13,3 +13,9 @@ extends Resource
 @export var alt_lines: Array[String] = []
 ## 상인이면 말을 걸 때 상점이 열린다 (lines 의 첫 줄이 상점 인사말)
 @export var shop: bool = false
+## 스토리 진행도별 대사: 깃발 → 대사 목록. 가진 깃발 중 목록에서 가장 뒤에 적힌 것의 대사를 말한다 (alt_flag 보다 먼저 본다)
+## 그 대사로 말을 걸면 "talked:<id>:<깃발>" 이 남는다 (목표의 끝 조건에 쓴다)
+@export var flag_lines: Dictionary = {}
+## 말을 걸면 건네주는 아이템 id ("" = 없음) · 그 진행도가 있을 때만 ("" = 언제나). 한 번만 준다 ("got:<id>" 깃발)
+@export var give_item: String = ""
+@export var give_flag: String = ""

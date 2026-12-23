@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://items/stat_mod.gd" id="mod"]
+[ext_resource type="Script" path="res://items/item_effect.gd" id="fx"]
+
+[resource]
+script = ExtResource("item")
+id = "lab2_log_3"
+display_name = "근무 일지 3"
+description = "급히 휘갈겨 쓴 마지막 장."
+category = 4
+icon = &"paper"
+order = 5
+stat_mods = Array[ExtResource("mod")]([])
+use_effects = Array[ExtResource("fx")]([])
+document_text = "제2연구소 근무 일지 — 3 (급히 쓴 글씨)\n\n대상 7이 결정에 먹혔다.\n이제 그것은 우리를 알아보지 못한다.\n\n연구소를 버린다. 대상 7은 가장 안쪽 격리실에 봉인.\n남은 아이 하나가 도망쳤다. 쫓지 않는다."

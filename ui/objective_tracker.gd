@@ -93,6 +93,12 @@ static func target_position(level: Level, target: String) -> Variant:
 					return (node as Node2D).global_position
 				if arg == "golem" and node is Golem and not (node as Golem).dead:
 					return (node as Node2D).global_position
+				if arg == "mutant" and node is Mutant and not (node as Mutant).dead:
+					return (node as Node2D).global_position
+		"npc":
+			for node in level.props.get_children():
+				if node is Npc and (node as Npc).data != null and (node as Npc).data.id == arg:
+					return (node as Node2D).global_position
 		"item":
 			for node in level.props.get_children():
 				if node is ItemPickup and (node as ItemPickup).item_id == arg and not node.is_queued_for_deletion():

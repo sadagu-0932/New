@@ -266,7 +266,8 @@ LAB_BREACH_COL = 15                   # 부서진 구멍이 있는 칸 (왼쪽�
 LAB_DOOR_COL = 6                      # 봉인된 정문 칸
 
 
-def lab_building() -> Canvas:
+def lab_building(breach: bool = True, sign: list[str] | None = None) -> Canvas:
+    """breach = 골렘이 뚫고 나간 구멍 (제2연구소는 구멍 없이 봉인된 그대로) · sign = 정문 옆 표지판 글자 도트"""
     rr = random.Random(9300)
     ox, oy = LAB_ORIGIN
     W, H = LAB_W * CELL + ox * 2, LAB_H * CELL + oy
@@ -350,19 +351,19 @@ def lab_building() -> Canvas:
     for k in (6, 10):
         rect(cv, mx - 3, oy - LAB_TOP + k, mx + 4, oy - LAB_TOP + k, "stone_dark")
     # 무너진 지붕 (구멍 위쪽) — 골렘이 뚫고 나간 자리
-    bx0 = ox + LAB_BREACH_COL * CELL
-    for y in range(oy + roof_h - 26, oy + roof_h):
+    bx0 = ox + LAB_BREACH_COL * CELL if breach else ox + rw + 100
+    for y in range(oy + roof_h - 26, oy + roof_h) if breach else ():
         for x in range(bx0 - 6, bx0 + 2 * CELL + 6):
             dx = (x - (bx0 + CELL)) / 22.0
             dy = (y - (oy + roof_h)) / 26.0
             if dx * dx + dy * dy <= 1.0 + 0.25 * (rr.random() - 0.5):
                 cv.set(x, y, c("outline" if dy > -0.6 else "shadow"))
-    for _ in range(14):
+    for _ in range(14 if breach else 0):
         x = rr.randrange(bx0 - 4, bx0 + 2 * CELL + 4)
         y = rr.randrange(oy + roof_h - 24, oy + roof_h)
         if cv.px[y][x] in (c("outline"), c("shadow")):
             rect(cv, x, y, x + 1, y, "stone_light")
-    for x in (bx0 + 4, bx0 + 13, bx0 + 22):
+    for x in (bx0 + 4, bx0 + 13, bx0 + 22) if breach else ():
         cv.line(x, oy + roof_h - 18, x + 3, oy + roof_h - 8, c("brown"))   # 휜 철근
     # 지붕과 앞면 사이 처마 그늘
     fy = oy + roof_h
@@ -403,7 +404,7 @@ def lab_building() -> Canvas:
     # 표지판 (실험동 B)
     rect(cv, dx0 + 40, fy + 14, dx0 + 52, fy + 24, "outline")
     rect(cv, dx0 + 41, fy + 15, dx0 + 51, fy + 23, "white")
-    for y, row in enumerate(["xxx.", "x..x", "xxx.", "x..x", "xxx."]):
+    for y, row in enumerate(sign or ["xxx.", "x..x", "xxx.", "x..x", "xxx."]):
         for x, ch in enumerate(row):
             if ch == "x":
                 cv.set(dx0 + 44 + x, fy + 17 + y, c("outline"))
@@ -417,6 +418,8 @@ def lab_building() -> Canvas:
         rect(cv, px_ + 2, fy + 3, px_ + 2, fy + 47, "stone_dark")
         for y in range(fy + 10, fy + 46, 12):
             rect(cv, px_ - 1, y, px_ + 3, y + 1, "stone_dark")
+    if not breach:
+        return cv
     # ---- 부서진 구멍 (오른쪽 아래, 두 칸 폭)
     for y in range(fy + 4, fy + 48):
         for x in range(bx0 - 2, bx0 + 2 * CELL + 2):
@@ -434,6 +437,37 @@ def lab_building() -> Canvas:
         for y in range(fy + 40, fy + 48):
             if rr.random() < 0.55 - (y - fy - 40) * 0.02:
                 cv.set(x, y, c(rr.choice(("stone", "stone_light", "stone_dark"))))
+    return cv
+
+
+def lab2_building() -> Canvas:
+    """제2연구소 (챕터 1): 같은 설계의 건물이지만 오래 버려져 녹슬고 이끼가 덮였다. 구멍 없이 봉인, 표지판 "2", 벽에 붉은 결정."""
+    cv = lab_building(breach=False, sign=[".xx.", "x..x", "..x.", ".x..", "xxxx"])
+    rr = random.Random(9411)
+    ox, oy = LAB_ORIGIN
+    rw = LAB_W * CELL
+    roof_h = LAB_ROOF_ROWS * CELL
+    wall_h = (LAB_H - LAB_ROOF_ROWS) * CELL
+    # 녹물 자국: 지붕 끝과 벽에서 아래로 흘러내린 갈색 줄
+    for _ in range(26):
+        x = rr.randrange(ox + 4, ox + rw - 4)
+        y0 = rr.randrange(oy + 4, oy + roof_h + wall_h - 12)
+        for y in range(y0, min(y0 + rr.randrange(4, 14), oy + roof_h + wall_h - 3)):
+            if cv.px[y][x] in (c("stone"), c("stone_light"), c("pale")):
+                cv.set(x, y, c("brown" if rr.random() < 0.7 else "brown_dark"))
+    # 이끼·덩굴: 지붕 가장자리와 벽 아래쪽에 무리 지어
+    for _ in range(40):
+        cx = rr.randrange(ox, ox + rw)
+        cy = rr.choice((oy + rr.randrange(0, 10), oy + roof_h + wall_h - rr.randrange(4, 18)))
+        for _k in range(rr.randrange(4, 12)):
+            x, y = cx + rr.randrange(-4, 5), cy + rr.randrange(-3, 4)
+            if 0 <= x < cv.w and 0 <= y < cv.h and cv.px[y][x] not in (None, c("outline")):
+                cv.set(x, y, c(rr.choice(("moss", "moss", "green", "leaf"))))
+    # 벽을 뚫고 돋은 붉은 결정 (안에서 무언가가 자라고 있다)
+    for bx, by in ((ox + 210, oy + roof_h + 20), (ox + 262, oy + roof_h + 30), (ox + 40, oy + roof_h + 34)):
+        for i, (dx, dy) in enumerate(((0, 0), (0, -1), (0, -2), (1, -1), (-1, 0), (1, 0), (0, -3), (2, 0))):
+            cv.set(bx + dx, by + dy, c("red" if i % 3 else "crimson"))
+        cv.set(bx, by - 3, c("pink"))
     return cv
 
 
@@ -904,4 +938,5 @@ def sprites() -> list[tuple[str, Canvas, int, int]]:
         out.append((f"ruin_{v}", ruin(v), 8, 21))
     out.append(("lab_building", lab_building(), LAB_ORIGIN[0], LAB_ORIGIN[1]))
     out.append(("lab_shadow", lab_shadow(), LAB_ORIGIN[0], LAB_ORIGIN[1]))
+    out.append(("lab2_building", lab2_building(), LAB_ORIGIN[0], LAB_ORIGIN[1]))
     return out

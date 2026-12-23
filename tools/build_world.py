@@ -45,6 +45,8 @@ GROUNDS = {
     "b": dict(tileset="tiles_bush", floor="Color(0.34, 0.55, 0.35, 1)", wall="Color(0.22, 0.4, 0.25, 1)"),
     # 연구소 건물 (조각 맵 글자 A): 벽은 그림 없는 충돌 타일, 건물 한 채 그림은 NatureRenderer 가 그린다
     "L": dict(tileset="tiles_labbldg", floor="Color(0.5, 0.52, 0.62, 1)", wall="Color(0.36, 0.37, 0.46, 1)"),
+    # 제2연구소 건물 (챕터 1, 조각 맵 lab2 의 A): 같은 칸 구조, 녹슬고 이끼 낀 그림
+    "Q": dict(tileset="tiles_labbldg2", floor="Color(0.5, 0.52, 0.62, 1)", wall="Color(0.4, 0.33, 0.33, 1)"),
     # 연구소 마당 콘크리트 (조각 맵 글자 .)
     "k": dict(tileset="tiles_yard", floor="Color(0.55, 0.53, 0.6, 1)", wall="Color(0.15, 0.3, 0.21, 1)"),
 }
@@ -57,8 +59,12 @@ BREAKABLE = "grtpwb"
 # 골렘 이야기가 벌어지는 연구소 둘레의 세 묶음: 숲용 적 수치 + 다시 만나는 골렘
 _GOLEM_STORY = dict(overrides={"C": "charger_forest", "S": "shooter_forest", "B": "spreader_forest", "Z": "golem_return"})
 REGION_EXTRA = {"lab": _GOLEM_STORY, "village": _GOLEM_STORY, "golem": _GOLEM_STORY}
+# 챕터 1: 제2연구소와 그 안은 정예(강해진) 적 — 붉은 기 + 머리 위 작은 마석 (EnemyData.elite)
+_ELITE = {"C": "charger_elite", "S": "shooter_elite", "B": "spreader_elite"}
+# 작은 지역 하나에만 쓰는 적 수치 (묶음 설정보다 먼저)
+ZONE_EXTRA = {"lab2": dict(overrides=_ELITE)}
 # 작은 지역에 처음 들어섰을 때 흘러가는 글 (data/story.tres 의 lines 키). 연구소에서 깨어날 때의 글은 연구소 안 지역에
-ZONE_ENTER = {"village": "village_enter", "trail": "forest_enter", "golem_lair": "lair_enter"}
+ZONE_ENTER = {"village": "village_enter", "trail": "forest_enter", "golem_lair": "lair_enter", "lab2": "lab2_enter"}
 # 지역 맵의 글자 (작은 지역 번호 → 글자)
 # (줄 맨 앞의 ; 는 주석으로 읽히므로 쓰지 않는다)
 ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!@$%^&*()-_=+[]{}<>?/|~"
@@ -102,15 +108,19 @@ PICKUPS = {
 }
 SIGNS = {
     "lab": ["실험동 B · 격리 구역\n출입 금지"],
+    "lab2": ["제2연구소 · 이식 실험동\n관계자 외 출입 금지"],
     "village": ["북쪽 숲 — 큰 것이 지나간 길"],
 }
 # 건물 문 ('d' 마다 하나, 조각 맵에서 읽는 순서) → 들어가면 그 건물 안 지역 (동물의 숲처럼 바깥과 따로 떨어진 공간)
 DOORS = {
     "lab": ["lab"],
+    "lab2": ["lab2"],
     "village": ["house_1", "house_2", "house_3", "house_4"],
 }
 # 건물 안 지역: levels/interiors/<id>.txt → data/areas/<id>.tres
 #   spawn = 문으로 들어왔을 때 서는 자리 (0 = P, 1~7 = 숫자 칸) · exit 은 맵의 E (밟으면 바깥 문 앞으로)
+# 잠긴 문: 건물 안 id → (열리는 진행도, 잠겼을 때 문 위 글)
+LOCKED_DOORS = {"lab2": ("got:lab2_keycard", "잠겨 있다 · 출입 카드가 필요하다")}
 INTERIORS = {
     # 연구소 안: 지하 시험장에서 사다리로 올라와 깨어나는 곳 (H 승강구 아래 P). 골렘이 부순 벽(E)으로 마당에 나간다
     "lab": dict(name="연구소", tileset="tiles_lab", spawn=1, enter_story="lab_wake",
@@ -122,6 +132,11 @@ INTERIORS = {
     "house_2": dict(name="아이네 집", tileset="tiles_interior", spawn=0),
     "house_3": dict(name="광산 창고", tileset="tiles_interior_store", spawn=0, pickups=["scrap*3,ammo_cell"]),
     "house_4": dict(name="주민의 집", tileset="tiles_interior_green", spawn=0),
+    # 챕터 1: 제2연구소 안 — 입구 홀 → 양쪽 방(근무 일지) → 복도 → 기록 보관실 → 맨 위 격리실(보스방, 변이체)
+    "lab2": dict(name="제2연구소", tileset="tiles_lab", spawn=0, enter_story="lab2_inside",
+                 pickups=["lab2_log_3,heal_vial", "mana_shard*3,ammo_cell", "lab2_log_1,ammo_cell", "lab2_log_2,heal_vial"],
+                 signs=["제2연구소 · 격리 시설\n가장 안쪽 격리실 — 봉인"],
+                 overrides=_ELITE, boss_room=(0, 0, 40, 8), boss_flag="mutant_destroyed"),
 }
 # 쓰러진 나무 길의 첫 막힌 곳 앞 표지판: 나무를 벨 수 있다는 것을 여기서 알려준다
 CHOP_SIGN = "나무가 길을 막았다\n우클릭 근접 공격으로\n벨 수 있다"
@@ -130,18 +145,37 @@ NPCS = {
         dict(id="miner", name="늙은 광부", sprite="npc_miner",
              lines=["…거기 서라.", "그 옷. 숲 너머 연구소 것이지.", "뭘 하는 곳인지는 모른다. 알고 싶지도 않고.",
                     "볼일 없으면 마을에 오래 머물지 마라."],
-             alt_flag="golem_destroyed", alt=["숲이 조용해졌더군.", "…네가 한 거냐. 고맙다는 말은 해 두지."]),
+             alt_flag="golem_destroyed", alt=["숲이 조용해졌더군.", "…네가 한 거냐. 고맙다는 말은 해 두지."],
+             flag_lines={"chapter1": ["연구소가 또 있냐고?", "…동쪽 벼랑 너머에 오래된 건물이 하나 있지. 너 나온 곳이랑 똑같이 생긴.",
+                                      "몇 해 전까진 마석 수레가 거기로 드나들었어. 어느 날 뚝 끊겼지.",
+                                      "아이 하나가 거기서 도망쳐 나왔다는 소문도 있고.",
+                                      "가려거든 탑을 따라 동쪽으로 가라. 벼랑 길은 험하다."],
+                         "mutant_destroyed": ["돌아왔군. 동쪽에서 보이던 붉은 빛이 사라졌어.", "…거기서 뭘 봤는지는 묻지 않으마."]}),
         dict(id="homeless", name="집 잃은 주민", sprite="npc_homeless",
-             lines=["지붕째 뜯겨 나갔어.", "돌덩이 같은 게 걸어가더라고. 북쪽 숲으로.", "나무를 죄다 쓰러뜨리면서 갔어. 길이 났을 거야."]),
+             lines=["지붕째 뜯겨 나갔어.", "돌덩이 같은 게 걸어가더라고. 북쪽 숲으로.", "나무를 죄다 쓰러뜨리면서 갔어. 길이 났을 거야."],
+             flag_lines={"chapter1": ["골렘은 사라졌지만… 밤마다 동쪽 벼랑 쪽에서 붉은 빛이 깜빡여.", "저건 또 뭐람."]}),
         # 떠돌이 상인 (웨이스톤 옆): 말을 걸면 상점 — 재료를 팔고 물약·탄창을 산다 (data/shop.tres)
         dict(id="merchant", name="떠돌이 상인", sprite="npc_merchant", shop=True,
              lines=["연구소 손님인가? 돈만 있으면 상관없지."]),
         dict(id="child", name="아이", sprite="npc_child",
              lines=["우와, 총이다! 진짜야?", "철길 따라왔어? 저쪽 큰 건물에서?", "거기 뭐가 있어? 어른들은 아무도 안 알려 줘."],
-             alt_flag="golem_destroyed", alt=["큰 돌덩이 이제 안 와? 진짜?", "…고마워. 근데 조금 무서워."]),
+             alt_flag="golem_destroyed", alt=["큰 돌덩이 이제 안 와? 진짜?", "…고마워. 근데 조금 무서워."],
+             flag_lines={"chapter1": ["동쪽 건물? 거기 갔던 형이 안 돌아왔대.", "…너도 거기서 왔어? 그럼 너도 이름 없어?"],
+                         "mutant_destroyed": ["동쪽 빨간 불빛 없어졌다! 네가 했지?"]}),
         dict(id="afraid", name="겁먹은 주민", sprite="npc_afraid",
              lines=["가, 가까이 오지 마…!", "어젯밤 그 커다란 것도 철길 쪽에서 왔어.",
                     "집이 세 채나… 그건 북쪽 숲으로 갔어. 따라가지 마."]),
+    ],
+    # 챕터 1: 제2연구소 마당 구석에 숨어 있는 도망친 실험체 — 말을 걸면 연구원 출입 카드를 건네준다
+    "lab2": [
+        dict(id="survivor", name="도망친 실험체", sprite="npc_survivor",
+             lines=["…오지 마. 너도 저 안에서 나왔어?", "그 눈… 너, 성공했구나. 우리는 아니었어.",
+                    "번호 말고 이름이 있었던 것 같은데. 기억이 안 나.",
+                    "안쪽 깊은 곳에 '그것'이 있어. 우리 중에 가장 오래 버틴 아이였는데…",
+                    "이거 가져가. 연구원 카드야. 나는 다시는 저 문을 열고 싶지 않아."],
+             give_item="lab2_keycard",
+             flag_lines={"got:lab2_keycard": ["카드로 정문을 열 수 있어. 안은… 조심해."],
+                         "mutant_destroyed": ["…끝났어? 그 아이, 이제 아프지 않겠지.", "고마워. 나도 내 이름을 찾아볼게."]}),
     ],
 }
 
@@ -231,7 +265,7 @@ def main() -> None:
         return None
 
     # 조각은 통째로 자기 지역에 들게 한다 (경계가 건물·마을과 그 둘레 숲을 가르지 않게)
-    for name, region_id in (("lab", "lab"), ("village", "village"), ("golem_lair", "golem")):
+    for name, region_id in (("lab", "lab"), ("village", "village"), ("golem_lair", "golem"), ("lab2", "east_cliffs")):
         ox, oy, w, h = rects[name]
         key = str(ids.index(region_id))
         for y in range(oy - 14, oy + h + 14):
@@ -250,8 +284,9 @@ def main() -> None:
         "village": [("village", "마석 광산촌", (rects["village"][0] + rects["village"][2] // 2, rects["village"][1] + rects["village"][3] // 2))],
         "golem": [("golem_lair", "골렘 터", (rects["golem_lair"][0] + rects["golem_lair"][2] // 2, rects["golem_lair"][1] + rects["golem_lair"][3] // 2)),
                   ("trail", "쓰러진 나무 길", cell(layout["trail"]["bends"][1]))],
+        "east_cliffs": [("lab2", "제2연구소", (rects["lab2"][0] + rects["lab2"][2] // 2, rects["lab2"][1] + rects["lab2"][3] // 2))],
     }
-    used_names: set[str] = {"연구소", "마석 광산촌", "골렘 터", "쓰러진 나무 길"}
+    used_names: set[str] = {"연구소", "마석 광산촌", "골렘 터", "쓰러진 나무 길", "제2연구소"}
     for i, r in enumerate(region_cfg):
         mine: list[dict] = []
         for zid, zname, zseed in fixed_seeds.get(r["id"], []):
@@ -282,7 +317,7 @@ def main() -> None:
                              key=lambda zi: (wx - zones[zi]["seed"][0]) ** 2 + (wy - zones[zi]["seed"][1]) ** 2)
     zone_index = {z["id"]: zi for zi, z in enumerate(zones)}
     # 연구소·광산촌·골렘 터와 그 둘레 숲은 통째로 자기 지역
-    for name, zid, reach in (("lab", "lab", 13), ("village", "village", 12), ("golem_lair", "golem_lair", 9)):
+    for name, zid, reach in (("lab", "lab", 13), ("village", "village", 12), ("golem_lair", "golem_lair", 9), ("lab2", "lab2", 11)):
         ox, oy, w, h = rects[name]
         for y in range(oy - reach - 1, oy + h + reach + 1):
             for x in range(ox - reach - 1, ox + w + reach + 1):
@@ -384,7 +419,7 @@ def main() -> None:
     props: dict[tuple[int, int], tuple[str, object]] = {}
     gates: dict[tuple[str, str], tuple[int, int]] = {}
     landmarks: dict[str, tuple[int, int]] = {}
-    piece_ground = {"lab": "k", "village": "v", "golem_lair": "g"}
+    piece_ground = {"lab": "k", "village": "v", "golem_lair": "g", "lab2": "k"}
     for name in rects:
         ox, oy, w, h = rects[name]
         rows = pieces[name]
@@ -409,7 +444,7 @@ def main() -> None:
                     continue              # 마을의 빈 땅은 둥근 흙바닥·둘레 숲 그대로
                 kind = piece_ground[name]
                 if ch == "A":             # 연구소 건물 벽 (그림은 NatureRenderer 가 건물 한 채로 그린다)
-                    ch, kind = "#", "L"
+                    ch, kind = "#", "Q" if name == "lab2" else "L"
                 elif ch == ",":           # 풀밭
                     ch, kind = ".", "g"
                 if ch in "Y$INd":
@@ -644,6 +679,14 @@ def main() -> None:
                     if grid[cy][cx] in "#~." and (cy, cx) not in props:
                         set_floor(cx, cy, "p")
 
+    # 챕터 1: 동쪽 벼랑 탑 → 제2연구소 서쪽 입구까지 흙길 (바위·나무를 치운다)
+    lab2_gate = gates[("lab2", "w")]
+    for n_step, (x, y) in enumerate(meander(outer_towers["east_cliffs"], (lab2_gate[0] - 1, lab2_gate[1]), 8.0, 977)):
+        if in_piece(x, y) is None and inside(x, y, 3):
+            clear(x, y, "p")
+            protected.add((x, y))
+    landmarks["lab2_gate"] = lab2_gate
+
     # 작은 볼거리: 작은 지역마다 하나씩 (적 야영지 · 폐허 · 숨겨 둔 물건)
     extra_items = [e["item"] for e in layout["field_pickups"]]
     rng.shuffle(extra_items)
@@ -750,7 +793,7 @@ def main() -> None:
     assert landmarks["village_gate"] not in flood(False, True), "연구소 숲에 철길 말고 뚫린 길이 있음"
 
     # ---- 수풀·덤불: 넓은 풀밭에만 (길·철길·마을·연구소·골렘 터·소품 둘레는 비운다) ----
-    near_piece = lambda x, y: any(rect_dist(n, x, y) < 6 for n in ("lab", "village", "golem_lair"))
+    near_piece = lambda x, y: any(rect_dist(n, x, y) < 6 for n in ("lab", "village", "golem_lair", "lab2"))
     near_prop = {(px + dx, py + dy) for (py, px) in props for dx in range(-2, 3) for dy in range(-2, 3)}
     near_road = {(x + dx, y + dy) for y in range(N) for x in range(N) if ground[y][x] in "prtv"
                  for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
@@ -787,6 +830,12 @@ def main() -> None:
     def arr(xs) -> str:
         return ", ".join('"%s"' % esc(x) for x in xs)
 
+    def gdict_lines(d: dict) -> str:
+        """진행도 → 대사 목록 (적힌 순서 그대로: 뒤에 적힌 것이 먼저 고려된다)."""
+        if not d:
+            return "{}"
+        return "{\n" + ",\n".join(f'"{k}": [{arr(v)}]' for k, v in d.items()) + "\n}"
+
     subs = ""
     refs: dict[str, list[str]] = {"E": [], "Y": [], "N": [], "d": [], "zone": []}
     pickups: list[str] = []
@@ -795,8 +844,9 @@ def main() -> None:
     for i, ((py, px), (ch, cfg)) in enumerate(sorted(props.items())):
         if ch == "d":
             door_cells[cfg] = (px, py)
+            lock_flag, lock_text = LOCKED_DOORS.get(cfg, ("", ""))
             subs += (f'[sub_resource type="Resource" id="door_{i}"]\nscript = ExtResource("exit")\ntarget_area = "{cfg}"\n'
-                     f'target_spawn = {INTERIORS[cfg]["spawn"]}\n\n')
+                     f'target_spawn = {INTERIORS[cfg]["spawn"]}\nrequired_flag = "{lock_flag}"\nlocked_text = "{esc(lock_text)}"\n\n')
             refs["d"].append(f'SubResource("door_{i}")')
         elif ch == "$":
             pickups.append(cfg)
@@ -816,10 +866,13 @@ def main() -> None:
                      f'display_name = "{cfg["name"]}"\nsprite = &"{cfg["sprite"]}"\n'
                      f'lines = Array[String]([{arr(cfg["lines"])}])\nalt_flag = "{cfg.get("alt_flag", "")}"\n'
                      f'alt_lines = Array[String]([{arr(cfg.get("alt", []))}])\n'
-                     f'shop = {"true" if cfg.get("shop") else "false"}\n\n')
+                     f'shop = {"true" if cfg.get("shop") else "false"}\n'
+                     f'flag_lines = {gdict_lines(cfg.get("flag_lines", {}))}\n'
+                     f'give_item = "{cfg.get("give_item", "")}"\ngive_flag = "{cfg.get("give_flag", "")}"\n\n')
             refs["N"].append(f'SubResource("npc_{i}")')
     for zi, z in enumerate(zones):
         extra = dict(REGION_EXTRA.get(z["group"], {}))
+        extra.update(ZONE_EXTRA.get(z["id"], {}))
         enter = ZONE_ENTER.get(z["id"], "")
         ov = extra.get("overrides")
         ov_text = "{\n" + ",\n".join(f'"{k}": "{v}"' for k, v in ov.items()) + "\n}" if ov else "{}"
@@ -899,6 +952,9 @@ def write_interiors(door_cells: dict[str, tuple[int, int]], esc, arr) -> None:
         ex, ey = found["E"][0]
         ov = cfg.get("overrides", {})
         ov_text = "{\n" + ",\n".join(f'"{k}": "{v}"' for k, v in ov.items()) + "\n}" if ov else "{}"
+        br = cfg.get("boss_room")
+        boss_text = (f'boss_room_rect = Rect2i({br[0]}, {br[1]}, {br[2]}, {br[3]})\nboss_cleared_flag = "{cfg.get("boss_flag", "")}"\n'
+                     if br else "")
         (ROOT / "data" / "areas" / f"{iid}.tres").write_text(f'''[gd_resource type="Resource" script_class="AreaData" format=3]
 
 [ext_resource type="Script" path="res://story/area_data.gd" id="area"]
@@ -925,7 +981,7 @@ enter_story_id = "{cfg.get("enter_story", "")}"
 landmarks = {{
 "exit": Vector2i({ex}, {ey})
 }}
-enemy_overrides = {ov_text}
+{boss_text}enemy_overrides = {ov_text}
 exits = Array[ExtResource("exit")]([SubResource("exit_out")])
 waystones = Array[ExtResource("way")]([])
 pickups = Array[String]([{arr(cfg.get("pickups", []))}])

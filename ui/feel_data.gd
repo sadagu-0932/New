@@ -94,3 +94,10 @@ extends Resource
 @export var float_text_rise: float = 0.0
 @export var float_text_height: float = 0.0
 @export var float_text_stack: float = 0.0
+
+@export_group("정예 적")
+## 정예(강해진 적) 몸 그림에 곱하는 색 (붉은 기) · 머리 위 마석 색 · 몸 위로 띄우는 높이(px) · 숨쉬는 주기(초)
+@export var elite_tint: Color = Color.WHITE
+@export var elite_mark_color: Color = Color.WHITE
+@export var elite_mark_height: float = 0.0
+@export var elite_mark_period: float = 1.0

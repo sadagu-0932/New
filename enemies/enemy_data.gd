@@ -26,3 +26,5 @@ extends Resource
 @export var loot_item: String = ""
 @export var loot_chance: float = 0.0
 @export var loot_count: int = 1
+## 정예(강해진 적, 챕터 1): 몸에 붉은 기 + 머리 위 작은 마석 표시 (EliteMark). 수치는 이 파일에서 따로 높인다
+@export var elite: bool = false

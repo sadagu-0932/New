@@ -49,7 +49,8 @@ func _ready() -> void:
 	_fill.size = BAR_SIZE
 	_root.add_child(_fill)
 	_root.visible = false
-	Events.boss_started.connect(func(_b: Node2D) -> void:
+	Events.boss_started.connect(func(b: Node2D) -> void:
+		_name.text = String(b.call("boss_name")) if b != null and b.has_method("boss_name") else "탄막 골렘"
 		_root.visible = true
 		_trail_ratio = _hp_ratio
 		_trail_wait = 0.0)
@@ -104,7 +105,7 @@ func _process(delta: float) -> void:
 	_flash_time += delta
 	var any_groggy := false
 	for n in get_tree().get_nodes_in_group(Enemy.GROUP):
-		if n is Golem and (n as Golem).is_groggy():
+		if n.has_method("is_groggy") and n.call("is_groggy"):
 			any_groggy = true
 	if not any_groggy:
 		_groggy = false

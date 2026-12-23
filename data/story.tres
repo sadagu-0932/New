@@ -61,6 +61,62 @@ requires_flag = "got:golem_record"
 done_flag = "seen:read:golem_record"
 target = ""
 
+[sub_resource type="Resource" id="obj_ch1_ask"]
+script = ExtResource("objective")
+id = "ch1_ask"
+text = "광산촌의 늙은 광부에게 제2연구소를 묻기"
+requires_flag = "chapter1"
+done_flag = "talked:miner:chapter1"
+target = "npc:miner"
+
+[sub_resource type="Resource" id="obj_ch1_east"]
+script = ExtResource("objective")
+id = "ch1_east"
+text = "동쪽 벼랑 너머 제2연구소 찾기"
+requires_flag = "talked:miner:chapter1"
+done_flag = ""
+target = "landmark:lab2_gate"
+
+[sub_resource type="Resource" id="obj_ch1_survivor"]
+script = ExtResource("objective")
+id = "ch1_survivor"
+text = "숨어 있는 사람에게 말 걸기"
+requires_flag = "obj:ch1_east"
+done_flag = "got:lab2_keycard"
+target = "npc:survivor"
+
+[sub_resource type="Resource" id="obj_ch1_enter"]
+script = ExtResource("objective")
+id = "ch1_enter"
+text = "출입 카드로 제2연구소에 들어가기"
+requires_flag = "got:lab2_keycard"
+done_flag = "visited:lab2"
+target = "landmark:lab2_door"
+
+[sub_resource type="Resource" id="obj_ch1_boss"]
+script = ExtResource("objective")
+id = "ch1_boss"
+text = "가장 안쪽의 그것을 쓰러뜨리기"
+requires_flag = "visited:lab2"
+done_flag = "mutant_destroyed"
+target = "prop:mutant"
+
+[sub_resource type="Resource" id="obj_ch1_record"]
+script = ExtResource("objective")
+id = "ch1_record"
+text = "떨어진 기록 줍기"
+requires_flag = "mutant_destroyed"
+done_flag = "got:lab2_record"
+target = "item:lab2_record"
+
+[sub_resource type="Resource" id="obj_ch1_read"]
+script = ExtResource("objective")
+id = "ch1_read"
+text = "주운 기록 읽기 (Tab 인벤토리)"
+requires_flag = "got:lab2_record"
+done_flag = "seen:read:lab2_record"
+target = ""
+
 [resource]
 script = ExtResource("1")
 title_subtitle = "스토리판"
@@ -132,6 +188,11 @@ lines = {
 "forest_enter": ["나무가 길처럼 쓰러져 있다. 저것이 지나간 자리"],
 "lair_enter": ["저것이 있다. 시험장에서 마주친 그것이다"],
 "read:golem_record": ["골렘은 — 이식 실험 중 폭주한 실험체였다", "그리고 연구소는 여기 하나가 아니다"],
+"chapter1_start": ["제2연구소. 이런 것이 또 있다", "광산촌 사람들이라면 길을 알지도 모른다"],
+"lab2_enter": ["녹슨 철문. 그 연구소와 같은 표식이 붙어 있다"],
+"lab2_inside": ["공기가 차갑다. 벽마다 붉은 결정이 돋아 있다", "여기서도 아이들이…"],
+"read:lab2_log_2": ["성공 사례 '0번'… 나를 말하는 건가"],
+"read:lab2_record": ["내 마석은… 제4연구소에서 왔다", "그리고 나는, 기억을 지워졌다"],
 "tip_teleport": ["웨이스톤이 몸속 마석에 새겨졌다", "켠 웨이스톤끼리는 순간이동할 수 있다", "{map} 지도 → 탑을 눌러 「여기로 순간이동」"]
 }
 line_ticks = 150
@@ -173,12 +234,19 @@ end_seconds = 6.0
 auto_reload_seconds = 2.0
 text_reloaded = "재장전"
 name_reset_on_clear = true
-ending_document = "golem_record"
+chapter_start_document = "golem_record"
+chapter_start_delay_seconds = 9.0
+chapter_flag = "chapter1"
+chapter_card_top = "프롤로그 끝"
+chapter_card_title = "챕터 1 · 다른 연구소"
+chapter_card_seconds = 4.5
+chapter_start_story = "chapter1_start"
+ending_document = "lab2_record"
 ending_delay_seconds = 9.0
 ending_text = "TO BE CONTINUED"
 text_ammo_empty = "탄약 0 · 우클릭 근접으로 적을 치면 탄약 회복 (전투가 끝나면 재장전)"
 text_checkpoint = "구역 입구에서 다시"
-objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_leave_lab"), SubResource("obj_village"), SubResource("obj_trail"), SubResource("obj_golem"), SubResource("obj_record"), SubResource("obj_read")])
+objectives = Array[ExtResource("objective")]([SubResource("obj_climb"), SubResource("obj_leave_lab"), SubResource("obj_village"), SubResource("obj_trail"), SubResource("obj_golem"), SubResource("obj_record"), SubResource("obj_read"), SubResource("obj_ch1_ask"), SubResource("obj_ch1_east"), SubResource("obj_ch1_survivor"), SubResource("obj_ch1_enter"), SubResource("obj_ch1_boss"), SubResource("obj_ch1_record"), SubResource("obj_ch1_read")])
 objective_prefix = "▶ "
 objective_reach_px = 40.0
 objective_edge_margin = 20.0
