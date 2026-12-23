@@ -43,7 +43,7 @@ jobs:
           else
             gh release create "$tag" demo-story-windows.zip demo-story.exe \
               --target "$GITHUB_SHA" \
-              --title "스토리판 v$v" \
+              --title "각인 v$v (스토리판)" \
               --notes-file STORY_NOTES.md \
               --latest=false
           fi
