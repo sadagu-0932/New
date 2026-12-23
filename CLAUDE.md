@@ -218,7 +218,7 @@ tools/             sprite_gen.py 등 빌드 도구
 
 ## 미정 사항
 
-- [ ] 세계관·게임 이름·주인공 디자인·팔레트
+- [ ] 세계관·주인공 디자인·팔레트 (스토리판 게임 이름은 「각인」으로 정함)
 - [ ] 회피의 세부 형태 (대시 / 구르기 / 순간이동)
 - [ ] 음악 (효과음은 완료)
 - [ ] 게임패드 지원 여부
@@ -238,7 +238,7 @@ tools/             sprite_gen.py 등 빌드 도구
 - 스토리판에는 스피드런 기능(타이머·스플릿·리더보드·기록 화면·어트랙트 모드)을 넣지 않는다
 - 타이틀: 새 게임 / 이어하기 / 설정 / 종료
 - 전투·적·스킬 등 공통 코드는 그대로 재사용
-- 게임 이름·창 제목·저장 폴더는 임시로 `demo-story` (세계관 이름이 정해지면 교체)
+- **게임 이름: 「각인」 (영문 Imprint)** (사용자 결정 — 웨이스톤에 닿으면 몸속 마석에 지도가 새겨지는 설정에서). `project.godot` 의 `config/name` → 타이틀·창 제목, exe 파일 정보(`product_name`). **저장 폴더는 예전 `demo-story` 그대로** (`use_custom_user_dir` + `custom_user_dir_name = Godot/app_userdata/demo-story` = Windows 의 예전 기본 자리 → 저장·주인공 이름이 이어진다). 내려받는 파일 이름(`demo-story.exe`·`demo-story-windows.zip`)도 그대로 — 이미 깔린 버전의 게임 안 업데이트가 이 이름을 찾는다
 - `data/game_config.tres` 의 `story_mode` 로 스토리판 동작을 켠다. 진입점은 `core/story_main.gd` (스피드런판의 `core/main.gd`·타이머·리더보드 파일은 main 병합이 쉽도록 지우지 않고 쓰지만 않는다)
 - 즉시 재시작(R 홀드)은 없다
 - 플랫폼: **지금은 Windows 판만** 만든다 (키보드+마우스 기준). 안드로이드용은 나중에 추가 → 새 화면(인벤토리·지도·저장 목록)의 터치 조작도 그때. 리눅스 배포는 계획 없음
@@ -293,7 +293,8 @@ tools/             sprite_gen.py 등 빌드 도구
 
 ## 주인공 이름 (사용자 요청)
 
-- **게임을 처음 켤 때** 타이틀 전에 이름 입력 창(`ui/name_entry_panel.gd`): 한글·영문·숫자 1~8글자 → "「이름」(으)로 정할까요?" 정하기 / 다시 쓰기. **한 번 정하면 바꿀 수 없다**. 다른 사람과 겹쳐도 된다 (사용자 결정)
+- **이름이 없을 때** 타이틀 전에 이름 입력 창(`ui/name_entry_panel.gd`): 한글·영문·숫자 1~8글자 → "「이름」(으)로 정할까요?" 정하기 / 다시 쓰기. 다른 사람과 겹쳐도 된다 (사용자 결정)
+- **지금은 이름을 고정하지 않는다** (사용자 요청 — 예전 "한 번 정하면 바꿀 수 없다"를 끔): **게임을 클리어하면(TO BE CONTINUED) 이름이 지워지고**(`Settings.clear_player_name`, `data/story.tres` 의 `name_reset_on_clear`) 타이틀로 돌아갈 때 이름 입력부터. 저장은 지우지 않는다
 - 저장: `Settings.player_name` (`user://settings.json` 의 `name`) — 기기(웹은 브라우저)마다 하나, 모든 저장에 공통. 타이틀 아래에 보인다. 대사·제어 기록 글의 `{name}` 은 이 이름으로 바뀐다 (`UiText.fill_name`)
 - 글·규칙은 `data/story.tres` 의 `name_*`·`text_name_*`·`title_name_text`. 웹은 터치 기기용 화면 키보드를 켰다 (`html/experimental_virtual_keyboard`)
 - TODO(나중, 사용자 요청 2단계): 구글 계정 연동(Firebase 등, 사용자가 프로젝트를 만들어야 함) → 이름과 저장을 계정에 묶어 기기를 바꿔도 이어 하기. 웹 먼저, Windows exe 는 그 뒤

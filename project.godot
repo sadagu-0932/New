@@ -6,9 +6,12 @@ config_version=5
 
 [application]
 
-config/name="demo-story"
-config/version="0.3.0"
-config/description="2D 픽셀 탑다운 액션 슈팅 - 스토리판"
+config/name="각인"
+config/version="0.4.0"
+config/description="각인 (Imprint) - 2D 픽셀 탑다운 액션 슈팅 스토리판"
+; 저장 폴더는 게임 이름(각인)을 바꿔도 예전 그대로: 예전 기본값(Windows %APPDATA%\\Godot\\app_userdata\\demo-story)과 같은 자리 → 저장·이름이 이어진다. 웹은 원래 이름과 상관없음
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/demo-story"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://art/icon.png"

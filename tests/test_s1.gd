@@ -30,8 +30,8 @@ func run_all() -> void:
 func test_config() -> void:
 	check(DB.game_config.story_mode and Game.is_story_mode(), "스토리판 플래그 켜짐 (data/game_config.tres)")
 	var app_name := String(ProjectSettings.get_setting("application/config/name", ""))
-	check(app_name == "demo-story", "게임 이름이 스피드런판(demo)과 다름: %s" % app_name)
-	check(OS.get_user_data_dir().get_file() == "demo-story", "저장 폴더도 따로: %s" % OS.get_user_data_dir())
+	check(app_name == "각인", "게임 이름 '각인' (스피드런판 demo 와 다름): %s" % app_name)
+	check(OS.get_user_data_dir().get_file() == "demo-story", "저장 폴더는 예전 이름 그대로 (이름을 바꿔도 저장이 이어짐): %s" % OS.get_user_data_dir())
 	var names: Array = []
 	for entry: Array in Settings.REBINDABLE:
 		names.append(entry[0])
@@ -185,8 +185,9 @@ func test_name_entry() -> void:
 	await get_tree().process_frame
 	check(Settings.player_name == "모험가1" and not panel.is_open and main.title.is_showing() and main.title._name.text.contains("모험가1"),
 		"정하면 타이틀로, 타이틀 아래에 이름")
-	check(not Settings.set_player_name("다른이름") and Settings.player_name == "모험가1", "한 번 정한 이름은 바꿀 수 없음")
-	check(UiText.fill_name("{name}, 들리나?") == "모험가1, 들리나?", "글 속 {name} 은 이름으로")
+	check(Settings.set_player_name("다른이름") and Settings.player_name == "다른이름", "이름은 고정하지 않음 (다시 정할 수 있음)")
+	check(not Settings.set_player_name("  ") and Settings.player_name == "다른이름", "빈 이름은 안 됨")
+	check(UiText.fill_name("{name}, 들리나?") == "다른이름, 들리나?", "글 속 {name} 은 이름으로")
 	main.queue_free()
 	await step(2)
 	Settings.player_name = keep

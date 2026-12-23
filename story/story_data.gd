@@ -36,6 +36,8 @@ extends Resource
 @export var text_name_no: String = ""
 ## 타이틀 아래에 보이는 이름 (%s = 이름)
 @export var title_name_text: String = ""
+## 게임을 클리어하면(TO BE CONTINUED) 주인공 이름을 지운다 → 다음 판은 이름부터 (사용자 요청, 지금은 이름을 고정하지 않음)
+@export var name_reset_on_clear: bool = false
 ## 개발자 초기화 (DevResetPanel): 비밀번호의 SHA-256 값 (비밀번호 글 자체는 두지 않는다) · 글
 @export var dev_reset_hash: String = ""
 @export var text_dev_button: String = ""

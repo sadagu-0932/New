@@ -29,7 +29,7 @@ python3 - "$DL" "$ROOT/tools/release/story_release_job.yml" <<'PY'
 import sys, pathlib
 d = pathlib.Path(sys.argv[1])
 job = pathlib.Path(sys.argv[2]).read_text()
-row = "| demo-story-windows.zip | 스토리판 Windows: 압축 풀고 demo-story.exe 실행 |"
+row = "| demo-story-windows.zip | 스토리판 「각인」 Windows: 압축 풀고 demo-story.exe 실행 |"
 for name in ("NOTES.md", "README.md"):
     p = d / name
     s = p.read_text()

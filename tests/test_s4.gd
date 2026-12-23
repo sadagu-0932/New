@@ -1124,5 +1124,11 @@ func test_document_and_ending() -> void:
 	check(main._ending_left > 0.0 and main.run != null, "자료를 읽으면 잠시 뒤 끝이 남 (그동안 게임은 계속)")
 	await wait_until(func() -> bool: return main._notice_layer.visible, int(DB.story.ending_delay_seconds * 60.0) + 30)
 	check(main.run == null and main._notice_layer.visible and main._notice.text == "TO BE CONTINUED", "골렘까지 잡고 자료를 읽으면 TO BE CONTINUED")
-	await wait_until(func() -> bool: return main.title.is_showing(), int(DB.story.end_seconds * 60.0) + 30)
-	check(main.title.is_showing() and main.title.can_continue, "끝 글 뒤 타이틀로 (이어하기 가능)")
+	var name_keep := "테스터"
+	check(Settings.player_name.is_empty(), "클리어하면 주인공 이름이 지워짐")
+	await wait_until(func() -> bool: return main.name_panel.is_showing(), int(DB.story.end_seconds * 60.0) + 30)
+	check(main.name_panel.is_showing() and not main.title.is_showing() and main.title.can_continue, "끝 글 뒤 이름 입력부터 (저장은 남아 이어하기 가능)")
+	Settings.player_name = name_keep
+	main.name_panel.close()
+	main.go_title()
+	check(main.title.is_showing(), "이름을 정하면 타이틀로")

@@ -609,6 +609,9 @@ func _process(delta: float) -> void:
 		_ending_left -= delta
 		if _ending_left <= 0.0:
 			_show_ending(DB.story.ending_text)
+			# 클리어: 주인공 이름을 지운다 → 타이틀로 돌아가면 이름 입력부터 (사용자 요청)
+			if DB.story.name_reset_on_clear:
+				Settings.clear_player_name()
 	if _notice_left > 0.0:
 		_notice_left -= delta
 		if _notice_left <= 0.0:

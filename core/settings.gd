@@ -65,9 +65,9 @@ func set_category_volume(category: String, value: float) -> void:
 	volume_changed.emit(volume)
 
 
-## 주인공 이름 정하기 (한 번만: 이미 있으면 바꾸지 않고 false)
+## 주인공 이름 정하기 (빈 이름이면 false). 지금은 고정하지 않는다 (사용자 요청) — 게임을 클리어하면 지워져 다시 정한다
 func set_player_name(value: String) -> bool:
-	if not player_name.is_empty() or value.strip_edges().is_empty():
+	if value.strip_edges().is_empty():
 		return false
 	player_name = value.strip_edges()
 	save_settings()
@@ -83,6 +83,15 @@ func set_touch_mode(mode: String) -> void:
 	save_settings()
 	# 터치 조작은 사격·근접에서 마우스 버튼을 뺀다 → 바꿀 때 키 설정을 처음부터 다시 건다
 	_apply_keys()
+	changed.emit()
+
+
+## 주인공 이름 지우기 (게임을 클리어했을 때 → 다음에 켜면 이름부터 다시 정한다)
+func clear_player_name() -> void:
+	if player_name.is_empty():
+		return
+	player_name = ""
+	save_settings()
 	changed.emit()
 
 

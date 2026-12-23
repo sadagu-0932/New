@@ -1,6 +1,6 @@
 class_name NameEntryPanel
 extends CanvasLayer
-## 이름 정하기: 게임을 처음 켤 때(이름이 아직 없으면) 타이틀 전에 뜬다. 정한 이름은 바꿀 수 없다 (Settings.player_name).
+## 이름 정하기: 게임을 처음 켤 때(이름이 아직 없으면) 타이틀 전에 뜬다. 지금은 고정하지 않고, 게임을 클리어하면 지워져 다시 정한다 (Settings.player_name, 사용자 요청).
 ## 글자를 치고 Enter(또는 [정하기 전 확인] 줄 클릭) → "「이름」(으)로 정할까요?" → 정하기 / 다시 쓰기.
 ## 쓸 수 있는 글자·길이·글은 data/story.tres 의 name_* · text_name_*.
 ## TODO(나중, 사용자 요청): 구글 계정 연동 때 이 이름을 계정에 묶는다
